@@ -12,13 +12,13 @@ Estado inicial: todos os testes pendentes. Não são resultados de execução.
 ## Interface
 - [ ] Android e iOS; tablet vertical/horizontal; rotação; browser e Companion.
 - [ ] Dimensões compactas, normais e amplas; barras do sistema, notch e teclado.
-- [ ] Sem scroll quando cabe; fallback acessível em ecrã curto, texto ampliado e muitos pisos/acessos.
+- [ ] Sem scroll quando cabe; fallback acessível em ecrã curto, texto ampliado e muitas áreas/acessos.
 - [ ] Sem clipping, sobreposição, botões inacessíveis; contraste e alvos de toque.
 - [ ] Navegação Home/pisos/divisões/sistemas e regresso à página correta.
 
 ## Funcionalidade e robustez
 - [ ] Comparar contadores com estados reais e verificar zero vs unknown/unavailable.
-- [ ] Piso ativo com qualquer luz ligada, inativo quando todas desligadas; toque apenas navega.
+- [ ] Área ativa com qualquer luz ligada, inativo quando todas desligadas; toque apenas navega.
 - [ ] Histórico real, lacunas, ausência de histórico e atualização.
 - [ ] Comandos de acesso, confirmação e feedback de sensor físico; falha de serviço.
 - [ ] Climatização: off/heat/cool e atividade efetiva, quando disponível.
@@ -29,6 +29,10 @@ Estado inicial: todos os testes pendentes. Não são resultados de execução.
 - [ ] Editor visual, validação de configuração, preservação após atualização.
 
 ## Replicação e release
+- [ ] LAB real: apartamento, navegação direta para divisões, sem qualquer piso obrigatório.
+- [ ] Configuração simulada de moradia: áreas por piso com grupos agregados.
+- [ ] Configuração híbrida: pisos, divisões, garagem e exterior na mesma lista.
+- [ ] Testar grelha com 1, 2, 4, 6, 8, 9, 12 e mais áreas, nomes longos e mudança de orientação.
 - [ ] Segunda configuração com nomes/quantidades de entidades diferentes.
 - [ ] Instalação limpa e atualização via HACS quando distribuição estiver preparada.
 - [ ] Medir tempo de configuração (meta 5 min em cliente preparado).
