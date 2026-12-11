@@ -16,6 +16,8 @@ Custom card para a página principal de smartphones e tablets, complementar ao T
 - [Changelog](CHANGELOG.md)
 
 ## Princípios
-Quiet Luxury V6: página inicial simples, sem fotografias, com estados dinâmicos e navegação rápida. Layout adaptável à largura e altura; sem scroll quando o conteúdo cabe com legibilidade e segurança, com fallback para scroll quando necessário.
+Quiet Luxury V7 — Universal Layout: página inicial simples, sem fotografias, com estados dinâmicos e navegação rápida. Layout adaptável à largura e altura; sem scroll quando o conteúdo cabe com legibilidade e segurança, com fallback para scroll quando necessário.
+
+Navegação por áreas configuráveis: divisões em apartamentos, pisos em moradias ou combinação híbrida. Não exige seleção de tipologia.
 
 Desenvolvimento isolado no Tech@Home LAB, com dados reais a mapear após preparação das entidades. Não destinado aos NSPanel. Distribuição futura via GitHub/HACS. Licença e condições de distribuição por definir.
