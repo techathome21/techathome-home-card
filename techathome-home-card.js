@@ -1,44 +1,1216 @@
-/* Tech@Home Home Card 0.1.2 — LAB prototype */
-const VERSION = '0.1.2';
-const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Tech@Home Home Card 0.1.3 — LAB prototype */
+
+const VERSION = '0.1.3';
+
+const esc = v => String(v ?? '').replace(
+  /[&<>"']/g,
+  c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c])
+);
+
 const fields = [
- ['title','Nome da marca','text'],['weather','Meteorologia','entity'],['temperature','Temperatura interior','entity'],
- ['interior_count','Iluminação interior','entity'],['exterior_count','Iluminação exterior','entity'],['cover_count','Estores abertos','entity'],
- ['climate','Climatização','entity'],['alarm','Alarme','entity'],['history_hours','Horas de histórico','number']
+  ['title', 'Nome da marca', 'text'],
+  ['weather', 'Meteorologia', 'entity'],
+  ['temperature', 'Temperatura interior', 'entity'],
+  ['interior_count', 'Iluminação interior', 'entity'],
+  ['exterior_count', 'Iluminação exterior', 'entity'],
+  ['cover_count', 'Estores abertos', 'entity'],
+  ['climate', 'Climatização', 'entity'],
+  ['alarm', 'Alarme', 'entity'],
+  ['history_hours', 'Horas de histórico', 'number']
 ];
-const areaFields=[['name','Designação','text'],['icon','Ícone','icon'],['navigation_path','Navigation path','navigation'],['lighting','Grupo iluminação','entity'],['light_count','Contador luzes','entity'],['cover_count','Contador estores','entity']];
-const accessFields=[['name','Designação','text'],['icon','Ícone','icon'],['entity','Entidade de comando','entity'],['state_entity','Sensor de estado','entity']];
-function count(s){if(!s||['unknown','unavailable'].includes(s.state))return '—';const v=Number(s.state);return Number.isFinite(v)&&s.state.trim()!==''?String(v):s.state;}
-function icon(name){return '<ha-icon icon="'+esc(name)+'"></ha-icon>'}
-function areaPath(a){return a.navigation_path ?? a.path ?? ''}
-function pathOK(p){return typeof p==='string'&&p.startsWith('/')&&!p.startsWith('//')&&!p.includes('\\')}
+
+const areaFields = [
+  ['name', 'Designação', 'text'],
+  ['icon', 'Ícone', 'icon'],
+  ['navigation_path', 'Navigation path', 'navigation'],
+  ['lighting', 'Grupo iluminação', 'entity'],
+  ['light_count', 'Contador luzes', 'entity'],
+  ['cover_count', 'Contador estores', 'entity']
+];
+
+const accessFields = [
+  ['name', 'Designação', 'text'],
+  ['icon', 'Ícone', 'icon'],
+  ['entity', 'Entidade de comando', 'entity'],
+  ['state_entity', 'Sensor de estado', 'entity']
+];
+
+function count(s) {
+  if (!s || ['unknown', 'unavailable'].includes(s.state)) {
+    return '—';
+  }
+
+  const v = Number(s.state);
+
+  return Number.isFinite(v) && s.state.trim() !== ''
+    ? String(v)
+    : s.state;
+}
+
+function icon(name) {
+  return '<ha-icon icon="' + esc(name) + '"></ha-icon>';
+}
+
+function areaPath(a) {
+  return a.navigation_path ?? a.path ?? '';
+}
+
+function pathOK(p) {
+  return typeof p === 'string'
+    && p.startsWith('/')
+    && !p.startsWith('//')
+    && !p.includes('\\');
+}
+
 class TechAtHomeHomeCard extends HTMLElement {
- constructor(){super();this.attachShadow({mode:'open'});this._history=[];this._generation=0;}
- static getConfigElement(){return document.createElement('techathome-home-card-editor')}
- static getStubConfig(){return {title:'TECH@HOME',areas:[],accesses:[],history_hours:24}}
- setConfig(c){this._config={...this.constructor.getStubConfig(),...c};this._history=[];this._generation++;this._historyKey='';this._render();this._loadHistory()}
- set hass(h){this._hass=h;this._render();this._loadHistory()}
- connectedCallback(){this._render();this._resize=new ResizeObserver(()=>this._fit());this._resize.observe(this);this._loadHistory()}
- disconnectedCallback(){this._resize?.disconnect();this._generation++;this._historyKey=''}
- getCardSize(){return 8}
- _state(id){return this._hass?.states?.[id]}
- _fit(){const root=this.shadowRoot.querySelector('.home');if(!root)return;const rect=this.getBoundingClientRect();const vv=window.visualViewport;const bottom=vv?vv.height+vv.offsetTop:window.innerHeight;root.style.minHeight=Math.max(0,bottom-Math.max(0,rect.top)-12)+'px';}
- async _loadHistory(){const id=this._config?.temperature;if(!this.isConnected||!id||!this._hass?.callApi)return;const hrs=Math.max(1,Math.min(168,Number(this._config.history_hours)||24));const key=id+':'+hrs+':'+Math.floor(Date.now()/300000);if(this._historyKey===key)return;this._historyKey=key;const gen=++this._generation;try{const start=new Date(Date.now()-hrs*3600000).toISOString();const data=await this._hass.callApi('GET','history/period/'+encodeURIComponent(start)+'?filter_entity_id='+encodeURIComponent(id)+'&minimal_response&no_attributes');if(gen!==this._generation||!this.isConnected)return;this._history=(data?.[0]||[]).map(x=>({t:Date.parse(x.last_changed||x.last_updated),v:x.state===''||x.state==null?NaN:Number(x.state)})).filter(x=>Number.isFinite(x.t));this._render()}catch(e){if(gen===this._generation){this._history=[];this._render()}}}
- _graph(){const data=this._history;const valid=data.filter(x=>Number.isFinite(x.v));if(valid.length<2)return '<span class="muted">Histórico indisponível</span>';const lo=Math.min(...valid.map(x=>x.v)),hi=Math.max(...valid.map(x=>x.v)),first=valid[0].t,last=valid.at(-1).t;let d='',open=false;for(const x of data){if(!Number.isFinite(x.v)){open=false;continue}const px=3+154*(x.t-first)/Math.max(1,last-first),py=51-46*(x.v-lo)/Math.max(.1,hi-lo);d+=(open?'L':'M')+px.toFixed(1)+' '+py.toFixed(1)+' ';open=true}return '<svg viewBox="0 0 160 56" role="img" aria-label="Histórico de temperatura"><path d="'+d+'" stroke="#c5b398" stroke-width="1.8" fill="none"/></svg>'}
- _nav(p){if(!pathOK(p))return;history.pushState(null,'',p);window.dispatchEvent(new Event('location-changed'))}
- _render(){if(!this._config)return;const c=this._config,s=id=>this._state(id),v=id=>s(id)?.state??'—';const old=this.shadowRoot.activeElement?.dataset?.key;const weather=s(c.weather);const temp=s(c.temperature);const cl=s(c.climate);const alarm=s(c.alarm);const summaries=[['interior_count','Luzes interior','mdi:lightbulb-group-outline'],['exterior_count','Luzes exterior','mdi:outdoor-lamp'],['cover_count','Estores abertos','mdi:blinds']].filter(([k])=>c[k]);const areas=Array.isArray(c.areas)?c.areas:[],access=Array.isArray(c.accesses)?c.accesses:[];const labels={off:'Desligado',heat:'Aquecimento',cool:'Arrefecimento',heating:'A aquecer',cooling:'A arrefecer',idle:'Em espera',disarmed:'Desarmado',armed_home:'Armado em casa',armed_away:'Armado ausente',triggered:'Alarme disparado',unavailable:'Indisponível',unknown:'Desconhecido'};const label=x=>labels[x]||x||'—';
- this.shadowRoot.innerHTML=`<style>:host{display:block;--gold:#c5b398;color:#f0eeea}.home{box-sizing:border-box;background:#141517;border-radius:20px;padding:clamp(12px,3vw,26px);display:flex;flex-direction:column;gap:clamp(10px,2vw,18px);max-width:1100px;margin:auto;font-family:inherit}.brand{text-align:center;letter-spacing:4px;color:var(--gold);font-size:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.muted{color:#aaa;font-size:12px}.greeting{font-size:clamp(22px,5vw,32px)}.surface,.area{background:#202123;border:1px solid #393a3b;border-radius:14px;padding:14px}.title{color:var(--gold);font-size:11px;letter-spacing:2px;margin:0 0 8px}.temp{font-size:30px}.chart{width:45%;max-width:220px}.chart svg{width:100%;display:block}.summary{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-around;text-align:center}.summary>div{flex:1;min-width:76px}.summary strong{font-size:22px;font-weight:400;color:#e9b65a;display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.grid:has(>.area:only-child){grid-template-columns:1fr}.area{color:inherit;text-align:left;min-height:84px;font:inherit;cursor:pointer}.area.active{background:#29271f;border-color:#85704e}.area ha-icon{color:var(--gold)}.area strong{display:block;margin:6px 0;font-size:13px;overflow-wrap:anywhere}.indicator{font-size:12px;color:#aaa;display:flex;gap:12px;flex-wrap:wrap}.active .indicator .light{color:#e9b65a}.access{display:flex;flex-wrap:wrap;justify-content:space-around;gap:10px}.access button{border:0;background:none;color:inherit;font:inherit;min-width:48px;cursor:pointer}.circle{display:grid;place-items:center;border:1px solid #555;background:#27282a;border-radius:50%;width:48px;height:48px;margin:0 auto 5px}button:disabled{opacity:.55;cursor:default}button:focus-visible{outline:2px solid #c5b398;outline-offset:2px}.alert{color:#ee7777}.main{display:grid;gap:12px}@media(min-width:740px) and (orientation:landscape){.main{grid-template-columns:1fr 1fr;align-items:start}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-height:700px){.home{gap:9px;padding:12px}.surface,.area{padding:10px}.area{min-height:66px}} </style><div class="home"><div class="brand">${esc(c.title)}</div><div class="row"><div><div class="greeting">Olá, ${esc(this._hass?.user?.name||'')}</div>${c.alarm?'<div class="muted '+(alarm?.state==='triggered'?'alert':'')+'">'+esc(label(alarm?.state))+'</div>':''}</div>${c.weather?'<div><div class="temp">'+esc(weather?.attributes?.temperature??'—')+'°</div><div class="muted">Exterior · '+esc(weather?.state??'—')+'</div></div>':''}</div><div class="main"><div>${c.temperature||c.climate||summaries.length?'<div class="title">CONFORTO</div><div class="surface">'+(c.temperature||c.climate?'<div class="row"><div>'+(c.temperature?'<div class="muted">Temperatura interior</div><div class="temp">'+esc(temp?.state??'—')+' '+esc(temp?.attributes?.unit_of_measurement??'')+'</div>':'')+(c.climate?'<div class="muted">'+esc(label(cl?.attributes?.hvac_action||cl?.state))+'</div>':'')+'</div>'+(c.temperature?'<div class="chart">'+this._graph()+'</div>':'')+'</div>':'')+(summaries.length?'<div class="summary">'+summaries.map(([k,n,i])=>'<div>'+icon(i)+'<strong>'+esc(count(s(c[k])))+'</strong><span class="muted">'+n+'</span></div>').join('')+'</div>':'')+'</div>':''}${access.length?'<section style="margin-top:14px"><div class="title">ACESSOS</div><div class="access">'+access.map((a,i)=>'<button data-key="access'+i+'" data-access="'+i+'" '+(!s(a.entity)||['unknown','unavailable'].includes(v(a.entity))?'disabled':'')+'><span class="circle">'+icon(a.icon||'mdi:door')+'</span>'+esc(a.name)+(a.state_entity?'<div class="muted">'+esc(v(a.state_entity))+'</div>':'')+'</button>').join('')+'</div></section>':''}</div><div>${areas.length?'<div class="title">A SUA CASA</div><div class="grid">'+areas.map((a,i)=>'<button class="area '+(v(a.lighting)==='on'||(!a.lighting&&Number(v(a.light_count))>0)?'active':'')+'" data-key="area'+i+'" data-area="'+i+'" '+(!pathOK(areaPath(a))?'disabled':'')+'>'+icon(a.icon||'mdi:floor-plan')+'<strong>'+esc(a.name)+'</strong><div class="indicator">'+(a.light_count?'<span class="light">'+icon('mdi:lightbulb-outline')+' '+esc(count(s(a.light_count)))+'</span>':'')+(a.cover_count?'<span>'+icon('mdi:blinds')+' '+esc(count(s(a.cover_count)))+'</span>':'')+'</div></button>').join('')+'</div>':'<div class="muted">Configure as áreas no editor do cartão.</div>'}</div></div></div>`;
- this.shadowRoot.querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>this._nav(areaPath(areas[Number(b.dataset.area)])));this.shadowRoot.querySelectorAll('[data-access]').forEach(b=>b.onclick=async()=>{const a=access[Number(b.dataset.access)],id=a.entity;const domain=id?.split('.')[0];const svc={switch:'turn_on',button:'press',input_button:'press',lock:'unlock',cover:'open_cover'}[domain];if(!svc||!confirm('Executar comando: '+a.name+'?'))return;try{await this._hass.callService(domain,svc,{entity_id:id})}catch(e){alert('Não foi possível executar o comando.')}});if(old)this.shadowRoot.querySelector('[data-key="'+old+'"]')?.focus();this._fit();
- }
+
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._history = [];
+    this._generation = 0;
+  }
+
+  static getConfigElement() {
+    return document.createElement('techathome-home-card-editor');
+  }
+
+  static getStubConfig() {
+    return {
+      title: 'TECH@HOME',
+      areas: [],
+      accesses: [],
+      history_hours: 24
+    };
+  }
+
+  setConfig(c) {
+    this._config = {
+      ...this.constructor.getStubConfig(),
+      ...c
+    };
+
+    this._history = [];
+    this._generation++;
+    this._historyKey = '';
+
+    this._applyAppearance();
+    this._render();
+    this._loadHistory();
+  }
+
+  _applyAppearance() {
+
+    const appearance = this._config?.appearance || {};
+
+    const properties = {
+      background: '--th-home-background',
+      surface_background: '--th-surface-background',
+      area_background: '--th-area-background',
+      area_active_background: '--th-area-active-background',
+      access_background: '--th-access-background',
+      backdrop_filter: '--th-home-backdrop-filter'
+    };
+
+    Object.entries(properties).forEach(([key, variable]) => {
+
+      const value = appearance[key];
+
+      if (value !== undefined && value !== null && value !== '') {
+        this.style.setProperty(variable, String(value));
+      } else {
+        this.style.removeProperty(variable);
+      }
+
+    });
+
+  }
+
+  set hass(h) {
+    this._hass = h;
+    this._render();
+    this._loadHistory();
+  }
+
+  connectedCallback() {
+    this._applyAppearance();
+    this._render();
+
+    this._resize = new ResizeObserver(() => this._fit());
+    this._resize.observe(this);
+
+    this._loadHistory();
+  }
+
+  disconnectedCallback() {
+    this._resize?.disconnect();
+    this._generation++;
+    this._historyKey = '';
+  }
+
+  getCardSize() {
+    return 8;
+  }
+
+  _state(id) {
+    return this._hass?.states?.[id];
+  }
+
+  _fit() {
+
+    const root = this.shadowRoot.querySelector('.home');
+
+    if (!root) return;
+
+    const rect = this.getBoundingClientRect();
+
+    const bottom =
+      window.visualViewport?.height || window.innerHeight;
+
+    root.style.minHeight =
+      Math.max(0, bottom - Math.max(0, rect.top) - 12) + 'px';
+
+  }
+
+  async _loadHistory() {
+
+    const id = this._config?.temperature;
+
+    if (!this.isConnected || !id || !this._hass?.callApi) {
+      return;
+    }
+
+    const hrs = Math.max(
+      1,
+      Math.min(168, Number(this._config.history_hours) || 24)
+    );
+
+    const key =
+      id + ':' + hrs + ':' + Math.floor(Date.now() / 300000);
+
+    if (this._historyKey === key) return;
+
+    this._historyKey = key;
+
+    const gen = ++this._generation;
+
+    try {
+
+      const start = new Date(
+        Date.now() - hrs * 3600000
+      ).toISOString();
+
+      const data = await this._hass.callApi(
+        'GET',
+        'history/period/' +
+        encodeURIComponent(start) +
+        '?filter_entity_id=' +
+        encodeURIComponent(id) +
+        '&minimal_response&no_attributes'
+      );
+
+      if (gen !== this._generation || !this.isConnected) {
+        return;
+      }
+
+      this._history = (data?.[0] || [])
+        .map(x => ({
+          t: Date.parse(x.last_changed || x.last_updated),
+          v: x.state === '' || x.state == null
+            ? NaN
+            : Number(x.state)
+        }))
+        .filter(x => Number.isFinite(x.t));
+
+      this._render();
+
+    } catch (e) {
+
+      if (gen === this._generation) {
+        this._history = [];
+        this._render();
+      }
+
+    }
+
+  }
+
+  _graph() {
+
+    const data = this._history;
+
+    const valid = data.filter(x => Number.isFinite(x.v));
+
+    if (valid.length < 2) {
+      return '<span class="muted">Histórico indisponível</span>';
+    }
+
+    const lo = Math.min(...valid.map(x => x.v));
+    const hi = Math.max(...valid.map(x => x.v));
+
+    const first = valid[0].t;
+    const last = valid.at(-1).t;
+
+    let d = '';
+    let open = false;
+
+    for (const x of data) {
+
+      if (!Number.isFinite(x.v)) {
+        open = false;
+        continue;
+      }
+
+      const px =
+        3 + 154 * (x.t - first) / Math.max(1, last - first);
+
+      const py =
+        51 - 46 * (x.v - lo) / Math.max(.1, hi - lo);
+
+      d +=
+        (open ? 'L' : 'M') +
+        px.toFixed(1) +
+        ' ' +
+        py.toFixed(1) +
+        ' ';
+
+      open = true;
+
+    }
+
+    return `
+      <svg viewBox="0 0 160 56"
+           role="img"
+           aria-label="Histórico de temperatura">
+        <path d="${d}"
+              stroke="#c5b398"
+              stroke-width="1.8"
+              fill="none"/>
+      </svg>
+    `;
+
+  }
+
+  _nav(p) {
+
+    if (!pathOK(p)) return;
+
+    history.pushState(null, '', p);
+
+    window.dispatchEvent(new Event('location-changed'));
+
+  }
+
+  _render() {
+
+    if (!this._config) return;
+
+    const c = this._config;
+    const s = id => this._state(id);
+    const v = id => s(id)?.state ?? '—';
+
+    const old =
+      this.shadowRoot.activeElement?.dataset?.key;
+
+    const weather = s(c.weather);
+    const temp = s(c.temperature);
+    const cl = s(c.climate);
+    const alarm = s(c.alarm);
+
+    const summaries = [
+      ['interior_count', 'Luzes interior', 'mdi:lightbulb-group-outline'],
+      ['exterior_count', 'Luzes exterior', 'mdi:outdoor-lamp'],
+      ['cover_count', 'Estores abertos', 'mdi:blinds']
+    ].filter(([k]) => c[k]);
+
+    const areas = Array.isArray(c.areas)
+      ? c.areas
+      : [];
+
+    const access = Array.isArray(c.accesses)
+      ? c.accesses
+      : [];
+
+
+    const labels = {
+      off: 'Desligado',
+      heat: 'Aquecimento',
+      cool: 'Arrefecimento',
+      heating: 'A aquecer',
+      cooling: 'A arrefecer',
+      idle: 'Em espera',
+      disarmed: 'Desarmado',
+      armed_home: 'Armado em casa',
+      armed_away: 'Armado ausente',
+      triggered: 'Alarme disparado',
+      unavailable: 'Indisponível',
+      unknown: 'Desconhecido'
+    };
+
+    const label = x => labels[x] || x || '—';
+
+    this.shadowRoot.innerHTML = `
+
+      <style>
+
+        :host {
+          display: block;
+          --gold: #c5b398;
+          color: #f0eeea;
+        }
+
+        .home {
+          box-sizing: border-box;
+
+          background:
+            var(--th-home-background, #141517);
+
+          backdrop-filter:
+            var(--th-home-backdrop-filter, none);
+
+          -webkit-backdrop-filter:
+            var(--th-home-backdrop-filter, none);
+
+          border-radius: 20px;
+          padding: clamp(12px, 3vw, 26px);
+          display: flex;
+          flex-direction: column;
+          gap: clamp(10px, 2vw, 18px);
+          max-width: 1100px;
+          margin: auto;
+          font-family: inherit;
+        }
+
+        .brand {
+          text-align: center;
+          letter-spacing: 4px;
+          color: var(--gold);
+          font-size: 12px;
+        }
+
+        .row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+
+        .muted {
+          color: #aaa;
+          font-size: 12px;
+        }
+
+        .greeting {
+          font-size: clamp(22px, 5vw, 32px);
+        }
+
+        .surface,
+        .area {
+          border: 1px solid #393a3b;
+          border-radius: 14px;
+          padding: 14px;
+        }
+
+        .surface {
+          background:
+            var(--th-surface-background, #202123);
+        }
+
+        .area {
+          background:
+            var(--th-area-background, #202123);
+
+          color: inherit;
+          text-align: left;
+          min-height: 84px;
+          font: inherit;
+          cursor: pointer;
+        }
+
+        .area.active {
+          background:
+            var(--th-area-active-background, #29271f);
+
+          border-color: #85704e;
+        }
+
+        .title {
+          color: var(--gold);
+          font-size: 11px;
+          letter-spacing: 2px;
+          margin: 0 0 8px;
+        }
+
+        .temp {
+          font-size: 30px;
+        }
+
+        .chart {
+          width: 45%;
+          max-width: 220px;
+        }
+
+        .chart svg {
+          width: 100%;
+          display: block;
+        }
+
+        .summary {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          justify-content: space-around;
+          text-align: center;
+        }
+
+        .summary > div {
+          flex: 1;
+          min-width: 76px;
+        }
+
+        .summary strong {
+          font-size: 22px;
+          font-weight: 400;
+          color: #e9b65a;
+          display: block;
+        }
+
+        .grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 9px;
+        }
+
+        .grid:has(> .area:only-child) {
+          grid-template-columns: 1fr;
+        }
+
+        .area ha-icon {
+          color: var(--gold);
+        }
+
+        .area strong {
+          display: block;
+          margin: 6px 0;
+          font-size: 13px;
+          overflow-wrap: anywhere;
+        }
+
+        .indicator {
+          font-size: 12px;
+          color: #aaa;
+          display: flex;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+
+        .active .indicator .light {
+          color: #e9b65a;
+        }
+
+        .access {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-around;
+          gap: 10px;
+        }
+
+        .access button {
+          border: 0;
+          background: none;
+          color: inherit;
+          font: inherit;
+          min-width: 48px;
+          cursor: pointer;
+        }
+
+        .circle {
+          display: grid;
+          place-items: center;
+          border: 1px solid #555;
+
+          background:
+            var(--th-access-background, #27282a);
+
+          border-radius: 50%;
+          width: 48px;
+          height: 48px;
+          margin: 0 auto 5px;
+        }
+
+        button:disabled {
+          opacity: .55;
+          cursor: default;
+        }
+
+        button:focus-visible {
+          outline: 2px solid #c5b398;
+          outline-offset: 2px;
+        }
+
+        .alert {
+          color: #ee7777;
+        }
+
+        .main {
+          display: grid;
+          gap: 12px;
+        }
+
+        @media (min-width: 740px) and (orientation: landscape) {
+
+          .main {
+            grid-template-columns: 1fr 1fr;
+            align-items: start;
+          }
+
+          .grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+
+        }
+
+        @media (max-height: 700px) {
+
+          .home {
+            gap: 9px;
+            padding: 12px;
+          }
+
+          .surface,
+          .area {
+            padding: 10px;
+          }
+
+          .area {
+            min-height: 66px;
+          }
+
+        }
+
+      </style>
+
+      <div class="home">
+
+        <div class="brand">
+          ${esc(c.title)}
+        </div>
+
+        <div class="row">
+
+          <div>
+
+            <div class="greeting">
+              Olá, ${esc(this._hass?.user?.name || '')}
+            </div>
+
+            ${c.alarm
+              ? '<div class="muted ' +
+                (alarm?.state === 'triggered' ? 'alert' : '') +
+                '">' +
+                esc(label(alarm?.state)) +
+                '</div>'
+              : ''
+            }
+
+          </div>
+
+          ${c.weather
+            ? `
+              <div>
+                <div class="temp">
+                  ${esc(weather?.attributes?.temperature ?? '—')}°
+                </div>
+                <div class="muted">
+                  Exterior · ${esc(weather?.state ?? '—')}
+                </div>
+              </div>
+            `
+            : ''
+          }
+
+        </div>
+
+        <div class="main">
+
+          <div>
+
+            ${c.temperature || c.climate || summaries.length
+              ? `
+                <div class="title">CONFORTO</div>
+
+                <div class="surface">
+
+                  ${c.temperature || c.climate
+                    ? `
+                      <div class="row">
+
+                        <div>
+
+                          ${c.temperature
+                            ? `
+                              <div class="muted">
+                                Temperatura interior
+                              </div>
+
+                              <div class="temp">
+                                ${esc(temp?.state ?? '—')}
+                                ${esc(temp?.attributes?.unit_of_measurement ?? '')}
+                              </div>
+                            `
+                            : ''
+                          }
+
+                          ${c.climate
+                            ? `
+                              <div class="muted">
+                                ${esc(label(
+                                  cl?.attributes?.hvac_action || cl?.state
+                                ))}
+                              </div>
+                            `
+                            : ''
+                          }
+
+                        </div>
+
+                        ${c.temperature
+                          ? `<div class="chart">${this._graph()}</div>`
+                          : ''
+                        }
+
+                      </div>
+                    `
+                    : ''
+                  }
+
+                  ${summaries.length
+                    ? `
+                      <div class="summary">
+
+                        ${summaries.map(([k, n, i]) => `
+                          <div>
+                            ${icon(i)}
+                            <strong>${esc(count(s(c[k])))}</strong>
+                            <span class="muted">${n}</span>
+                          </div>
+                        `).join('')}
+
+                      </div>
+                    `
+                    : ''
+                  }
+
+                </div>
+              `
+              : ''
+            }
+
+            ${access.length
+              ? `
+                <section style="margin-top:14px">
+
+                  <div class="title">ACESSOS</div>
+
+                  <div class="access">
+
+                    ${access.map((a, i) => `
+                      <button
+                        data-key="access${i}"
+                        data-access="${i}"
+                        ${!s(a.entity) ||
+                          ['unknown', 'unavailable'].includes(v(a.entity))
+                          ? 'disabled'
+                          : ''
+                        }
+                      >
+
+                        <span class="circle">
+                          ${icon(a.icon || 'mdi:door')}
+                        </span>
+
+                        ${esc(a.name)}
+
+                        ${a.state_entity
+                          ? `
+                            <div class="muted">
+                              ${esc(v(a.state_entity))}
+                            </div>
+                          `
+                          : ''
+                        }
+
+                      </button>
+                    `).join('')}
+
+                  </div>
+
+                </section>
+              `
+              : ''
+            }
+
+          </div>
+
+          <div>
+
+            ${areas.length
+              ? `
+                <div class="title">A SUA CASA</div>
+
+                <div class="grid">
+
+                  ${areas.map((a, i) => {
+
+                    const active =
+                      v(a.lighting) === 'on' ||
+                      (!a.lighting && Number(v(a.light_count)) > 0);
+
+                    return `
+                      <button
+                        class="area ${active ? 'active' : ''}"
+                        data-key="area${i}"
+                        data-area="${i}"
+                        ${!pathOK(areaPath(a)) ? 'disabled' : ''}
+                      >
+
+                        ${icon(a.icon || 'mdi:floor-plan')}
+
+                        <strong>${esc(a.name)}</strong>
+
+                        <div class="indicator">
+
+                          ${a.light_count
+                            ? `
+                              <span class="light">
+                                ${icon('mdi:lightbulb-outline')}
+                                ${esc(count(s(a.light_count)))}
+                              </span>
+                            `
+                            : ''
+                          }
+
+                          ${a.cover_count
+                            ? `
+                              <span>
+                                ${icon('mdi:blinds')}
+                                ${esc(count(s(a.cover_count)))}
+                              </span>
+                            `
+                            : ''
+                          }
+
+                        </div>
+
+                      </button>
+                    `;
+
+                  }).join('')}
+
+                </div>
+              `
+              : `
+                <div class="muted">
+                  Configure as áreas no editor do cartão.
+                </div>
+              `
+            }
+
+          </div>
+
+        </div>
+
+
+      </div>
+
+    `;
+
+    this.shadowRoot
+      .querySelectorAll('[data-area]')
+      .forEach(b => {
+
+        b.onclick = () => {
+          this._nav(areaPath(areas[Number(b.dataset.area)]));
+        };
+
+      });
+
+
+    this.shadowRoot
+      .querySelectorAll('[data-access]')
+      .forEach(b => {
+
+        b.onclick = async () => {
+
+          const a = access[Number(b.dataset.access)];
+          const id = a.entity;
+          const domain = id?.split('.')[0];
+
+          const svc = {
+            switch: 'turn_on',
+            button: 'press',
+            input_button: 'press',
+            lock: 'unlock',
+            cover: 'open_cover'
+          }[domain];
+
+          if (!svc || !confirm('Executar comando: ' + a.name + '?')) {
+            return;
+          }
+
+          try {
+
+            await this._hass.callService(
+              domain,
+              svc,
+              { entity_id: id }
+            );
+
+          } catch (e) {
+
+            alert('Não foi possível executar o comando.');
+
+          }
+
+        };
+
+      });
+
+    if (old) {
+
+      this.shadowRoot
+        .querySelector('[data-key="' + old + '"]')
+        ?.focus();
+
+    }
+
+    this._fit();
+
+  }
+
 }
+
+
 class TechAtHomeHomeCardEditor extends HTMLElement {
- constructor(){super();this.attachShadow({mode:'open'});}
- setConfig(c){const same=JSON.stringify(c)===JSON.stringify(this._config);this._config={...c};if(!same)this._render()}
- set hass(h){this._hass=h;this.shadowRoot.querySelectorAll('ha-entity-picker,ha-selector,ha-icon-picker,ha-navigation-picker').forEach(p=>p.hass=h)}
- _emit(){this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:this._config},bubbles:true,composed:true}))}
- _render(){if(!this._config)return;const root=this.shadowRoot;root.innerHTML='<style>:host{display:block}.field{display:grid;gap:4px;margin:10px 0}input{box-sizing:border-box;width:100%;padding:10px;border:1px solid var(--divider-color,#999);border-radius:6px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#222);font:inherit}fieldset{border:1px solid var(--divider-color,#999);border-radius:8px;margin:12px 0;padding:12px}button{padding:9px;margin:4px;cursor:pointer}</style><div id="form"></div>';const form=root.querySelector('#form');const addField=(parent,f,obj,change)=>{const [key,label,type]=f;const wrap=document.createElement('div');wrap.className='field';const title=document.createElement('label');title.textContent=label;wrap.append(title);let input;const value=type==='navigation'?areaPath(obj):obj[key]??'';if((type==='icon'||type==='navigation')&&customElements.get('ha-selector')){input=document.createElement('ha-selector');input.hass=this._hass;input.selector=type==='icon'?{icon:{}}:{navigation:{}};input.value=value;input.label=label;input.addEventListener('value-changed',e=>change(key,e.detail.value??''))}else if(type==='icon'&&customElements.get('ha-icon-picker')){input=document.createElement('ha-icon-picker');input.hass=this._hass;input.value=value;input.label=label;input.addEventListener('value-changed',e=>change(key,e.detail.value??''))}else if(type==='entity'&&customElements.get('ha-entity-picker')){input=document.createElement('ha-entity-picker');input.hass=this._hass;input.value=obj[key]||'';input.allowCustomEntity=true;input.addEventListener('value-changed',e=>change(key,e.detail.value||''))}else{input=document.createElement('input');input.type=type==='number'?'number':'text';input.value=value;if(type==='navigation')input.placeholder='/dashboard/caminho';if(type==='icon'){const preview=document.createElement('ha-icon');preview.icon=value||'mdi:help-circle-outline';wrap.append(preview);input.addEventListener('input',()=>preview.icon=input.value||'mdi:help-circle-outline')}input.setAttribute('aria-label',label);input.addEventListener('change',()=>change(key,type==='number'?Number(input.value):input.value))}wrap.append(input);parent.append(wrap)};
- fields.forEach(f=>addField(form,f,this._config,(k,v)=>{this._config={...this._config,[k]:v};this._emit()}));for(const [key,title,defs] of [['areas','Áreas de navegação',areaFields],['accesses','Acessos',accessFields]]){const section=document.createElement('fieldset');const legend=document.createElement('legend');legend.textContent=title;section.append(legend);const list=Array.isArray(this._config[key])?this._config[key]:[];list.forEach((obj,i)=>{const block=document.createElement('fieldset');defs.forEach(f=>addField(block,f,obj,(k,v)=>{const next=[...this._config[key]];next[i]={...next[i],[k]:v};this._config={...this._config,[key]:next};this._emit()}));const del=document.createElement('button');del.type='button';del.textContent='Remover';del.onclick=()=>{this._config={...this._config,[key]:this._config[key].filter((_,j)=>j!==i)};this._emit();this._render()};block.append(del);section.append(block)});const add=document.createElement('button');add.type='button';add.textContent='Adicionar';add.onclick=()=>{this._config={...this._config,[key]:[...list,{name:''}]};this._emit();this._render()};section.append(add);form.append(section)}}
+
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+  }
+
+  setConfig(c) {
+    const same = JSON.stringify(c) === JSON.stringify(this._config);
+    this._config = { ...c };
+    if (!same) this._render();
+  }
+
+  set hass(h) {
+
+    this._hass = h;
+
+    this.shadowRoot
+      .querySelectorAll('ha-entity-picker, ha-selector, ha-icon-picker')
+      .forEach(p => p.hass = h);
+
+  }
+
+  _emit() {
+
+    this.dispatchEvent(new CustomEvent(
+      'config-changed',
+      {
+        detail: { config: this._config },
+        bubbles: true,
+        composed: true
+      }
+    ));
+
+  }
+
+  _render() {
+
+    if (!this._config) return;
+
+    const root = this.shadowRoot;
+
+    root.innerHTML = `
+
+      <style>
+
+        :host {
+          display: block;
+        }
+
+        .field {
+          display: grid;
+          gap: 4px;
+          margin: 10px 0;
+        }
+
+        input {
+          box-sizing: border-box;
+          width: 100%;
+          padding: 10px;
+          border: 1px solid var(--divider-color, #999);
+          border-radius: 6px;
+          background: var(--card-background-color, #fff);
+          color: var(--primary-text-color, #222);
+          font: inherit;
+        }
+
+        fieldset {
+          border: 1px solid var(--divider-color, #999);
+          border-radius: 8px;
+          margin: 12px 0;
+          padding: 12px;
+        }
+
+        button {
+          padding: 9px;
+          margin: 4px;
+          cursor: pointer;
+        }
+
+      </style>
+
+      <div id="form"></div>
+
+    `;
+
+    const form = root.querySelector('#form');
+
+    const addField = (parent, f, obj, change) => {
+
+      const [key, label, type] = f;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'field';
+
+      const title = document.createElement('div');
+      title.textContent = label;
+      wrap.append(title);
+
+      let input;
+      const value = type === 'navigation' ? areaPath(obj) : obj[key] ?? '';
+
+      if ((type === 'icon' || type === 'navigation') && customElements.get('ha-selector')) {
+        input = document.createElement('ha-selector');
+        input.hass = this._hass;
+        input.selector = type === 'icon' ? { icon: {} } : { navigation: {} };
+        input.value = value;
+        input.label = label;
+        input.addEventListener('value-changed', e => change(key, e.detail.value ?? ''));
+      } else if (type === 'icon' && customElements.get('ha-icon-picker')) {
+        input = document.createElement('ha-icon-picker');
+        input.hass = this._hass;
+        input.value = value;
+        input.label = label;
+        input.addEventListener('value-changed', e => change(key, e.detail.value ?? ''));
+      } else if (
+        type === 'entity' &&
+        customElements.get('ha-entity-picker')
+      ) {
+
+        input = document.createElement('ha-entity-picker');
+        input.hass = this._hass;
+        input.value = obj[key] || '';
+        input.allowCustomEntity = true;
+
+        input.addEventListener(
+          'value-changed',
+          e => change(key, e.detail.value || '')
+        );
+
+      } else {
+
+        input = document.createElement('input');
+
+        input.type =
+          type === 'number' ? 'number' : 'text';
+
+        input.value = value;
+        if (type === 'navigation') input.placeholder = '/dashboard/caminho';
+        if (type === 'icon') {
+          const preview = document.createElement('ha-icon');
+          preview.icon = value || 'mdi:help-circle-outline';
+          wrap.append(preview);
+          input.addEventListener('input', () => { preview.icon = input.value || 'mdi:help-circle-outline'; });
+        }
+
+        input.setAttribute('aria-label', label);
+
+        input.addEventListener('change', () => {
+
+          change(
+            key,
+            type === 'number'
+              ? Number(input.value)
+              : input.value
+          );
+
+        });
+
+      }
+
+      wrap.append(input);
+      parent.append(wrap);
+
+    };
+
+    fields.forEach(f => {
+
+      addField(form, f, this._config, (k, v) => {
+
+        this._config = {
+          ...this._config,
+          [k]: v
+        };
+
+        this._emit();
+
+      });
+
+    });
+
+    for (const [key, title, defs] of [
+
+      ['areas', 'Áreas de navegação', areaFields],
+      ['accesses', 'Acessos', accessFields]
+
+    ]) {
+
+      const section = document.createElement('fieldset');
+
+      const legend = document.createElement('legend');
+      legend.textContent = title;
+
+      section.append(legend);
+
+      const list = Array.isArray(this._config[key])
+        ? this._config[key]
+        : [];
+
+      list.forEach((obj, i) => {
+
+        const block = document.createElement('fieldset');
+
+        defs.forEach(f => {
+
+          addField(block, f, obj, (k, v) => {
+
+            const next = [...this._config[key]];
+
+            next[i] = {
+              ...next[i],
+              [k]: v
+            };
+
+            this._config = {
+              ...this._config,
+              [key]: next
+            };
+
+            this._emit();
+
+          });
+
+        });
+
+        const del = document.createElement('button');
+
+        del.type = 'button';
+        del.textContent = 'Remover';
+
+        del.onclick = () => {
+
+          this._config = {
+            ...this._config,
+            [key]: this._config[key].filter(
+              (_, j) => j !== i
+            )
+          };
+
+          this._emit();
+          this._render();
+
+        };
+
+        block.append(del);
+        section.append(block);
+
+      });
+
+      const add = document.createElement('button');
+
+      add.type = 'button';
+      add.textContent = 'Adicionar';
+
+      add.onclick = () => {
+
+        this._config = {
+          ...this._config,
+          [key]: [...list, { name: '' }]
+        };
+
+        this._emit();
+        this._render();
+
+      };
+
+      section.append(add);
+      form.append(section);
+
+    }
+
+  }
+
 }
-if(!customElements.get('techathome-home-card'))customElements.define('techathome-home-card',TechAtHomeHomeCard);
-if(!customElements.get('techathome-home-card-editor'))customElements.define('techathome-home-card-editor',TechAtHomeHomeCardEditor);
-window.customCards=window.customCards||[];if(!window.customCards.some(c=>c.type==='techathome-home-card'))window.customCards.push({type:'techathome-home-card',name:'Tech@Home Home Card',description:'Quiet Luxury — LAB '+VERSION,preview:false});
+
+
+if (!customElements.get('techathome-home-card')) {
+
+  customElements.define(
+    'techathome-home-card',
+    TechAtHomeHomeCard
+  );
+
+}
+
+
+if (!customElements.get('techathome-home-card-editor')) {
+
+  customElements.define(
+    'techathome-home-card-editor',
+    TechAtHomeHomeCardEditor
+  );
+
+}
+
+
+window.customCards = window.customCards || [];
+
+if (!window.customCards.some(
+  c => c.type === 'techathome-home-card'
+)) {
+
+  window.customCards.push({
+    type: 'techathome-home-card',
+    name: 'Tech@Home Home Card',
+    description: 'Quiet Luxury — LAB ' + VERSION,
+    preview: false
+  });
+
+}
+
+
+console.info(
+  '%c TECH@HOME HOME CARD %c V' + VERSION,
+  'color:#c5b398;background:#141517;font-weight:bold;padding:5px;',
+  'color:#ffffff;background:#393a3b;padding:5px;'
+);
