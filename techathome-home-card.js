@@ -1,5 +1,5 @@
-/* Tech@Home Home Card 0.1.1 — LAB prototype */
-const VERSION = '0.1.1';
+/* Tech@Home Home Card 0.1.2 — LAB prototype */
+const VERSION = '0.1.2';
 const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fields = [
  ['title','Nome da marca','text'],['weather','Meteorologia','entity'],['temperature','Temperatura interior','entity'],
