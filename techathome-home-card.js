@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.1.6 — LAB prototype */
+/* Tech@Home Home Card 0.1.7 — LAB prototype */
 
-const VERSION = '0.1.6';
+const VERSION = '0.1.7';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -17,6 +17,7 @@ const fields = [
   ['title', 'Nome da marca', 'text'],
   ['weather', 'Meteorologia', 'entity'],
   ['temperature', 'Temperatura interior', 'entity'],
+  ['lighting_auto', 'Tech@Home Lighting — contadores automáticos', 'boolean'],
   ['interior_count', 'Iluminação interior', 'entity'],
   ['exterior_count', 'Iluminação exterior', 'entity'],
   ['cover_count', 'Estores abertos', 'entity'],
@@ -29,6 +30,7 @@ const areaFields = [
   ['name', 'Designação', 'text'],
   ['icon', 'Ícone', 'icon'],
   ['navigation_path', 'Navigation path', 'navigation'],
+  ['lighting_scope', 'Tech@Home Lighting — âmbito', 'lighting_scope'],
   ['lighting', 'Grupo iluminação', 'entity'],
   ['light_count', 'Contador luzes', 'entity'],
   ['cover_count', 'Contador estores', 'entity']
@@ -57,6 +59,50 @@ function count(s, kind) {
   return Number.isFinite(v) && s.state.trim() !== ''
     ? String(v)
     : s.state;
+}
+
+// Resolve the Lighting V1.0.2 published entity contract.
+function lightingMetric(states, scope, metric) {
+  const prefix = 'sensor.techathome_lighting_';
+  const direct = scope === 'global' ? prefix + metric :
+    ['interior', 'exterior'].includes(scope) ? prefix + scope + '_' + metric : '';
+  if (direct && states[direct]?.attributes?.scope === scope) return states[direct];
+  const matches = Object.entries(states || {}).filter(([id, state]) =>
+    id.startsWith(prefix) && id.endsWith('_' + metric) &&
+    state.attributes?.scope === scope &&
+    (!scope.startsWith('area:') || state.attributes?.area_id === scope.slice(5)));
+  return matches.length === 1 ? matches[0][1] : undefined;
+}
+
+function lightingNumber(state) {
+  if (!state || !/^[0-9]+$/.test(String(state.state))) return null;
+  const n = Number(state.state);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+function lightingReading(states, scope) {
+  const on = lightingNumber(lightingMetric(states, scope, 'on'));
+  const unavailable = lightingNumber(lightingMetric(states, scope, 'unavailable'));
+  const total = lightingNumber(lightingMetric(states, scope, 'total'));
+  return {
+    active: on !== null && on > 0,
+    text: on === null ? '—' :
+      unavailable === null ? String(on) + ' · ?' :
+      unavailable > 0 ? (on === 0 ? '—' : String(on)) + ' · ' + unavailable + ' indisp.' :
+      String(on),
+    total
+  };
+}
+
+function lightingScopes(states) {
+  const scopes = new Map([['interior', 'Interior (global)'], ['exterior', 'Exterior (global)'], ['global', 'Toda a iluminação']]);
+  for (const [id, state] of Object.entries(states || {})) {
+    const a = state.attributes || {};
+    if (id.startsWith('sensor.techathome_lighting_') && id.endsWith('_on') &&
+        typeof a.scope === 'string' && a.scope.startsWith('area:') &&
+        a.area_id === a.scope.slice(5)) scopes.set(a.scope, a.area_name || a.area_id);
+  }
+  return scopes;
 }
 
 function icon(name) {
@@ -367,11 +413,15 @@ class TechAtHomeHomeCard extends HTMLElement {
     const cl = s(c.climate);
     const alarm = s(c.alarm);
 
+    const lightingStates = this._hass?.states || {};
+    const readings = {};
+    if (c.lighting_auto === true && !c.interior_count) readings.interior_count = lightingReading(lightingStates, 'interior');
+    if (c.lighting_auto === true && !c.exterior_count) readings.exterior_count = lightingReading(lightingStates, 'exterior');
     const summaries = [
       ['interior_count', 'Luzes interior', 'mdi:lightbulb-group-outline'],
       ['exterior_count', 'Luzes exterior', 'mdi:outdoor-lamp'],
       ['cover_count', 'Estores abertos', 'mdi:blinds']
-    ].filter(([k]) => c[k]);
+    ].filter(([k]) => c[k] || (readings[k] && (k !== 'exterior_count' || readings[k].total !== 0)));
 
     const areas = Array.isArray(c.areas)
       ? c.areas
@@ -772,7 +822,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                         ${summaries.map(([k, n, i]) => `
                           <div>
                             ${icon(i)}
-                            <strong>${esc(count(s(c[k]), k === 'cover_count' ? 'cover' : 'lighting'))}</strong>
+                            <strong>${esc(readings[k]?.text ?? count(s(c[k]), k === 'cover_count' ? 'cover' : 'lighting'))}</strong>
                             <span class="muted">${n}</span>
                           </div>
                         `).join('')}
@@ -843,7 +893,8 @@ class TechAtHomeHomeCard extends HTMLElement {
 
                   ${areas.map((a, i) => {
 
-                    const active =
+                    const reading = a.lighting_scope ? lightingReading(lightingStates, a.lighting_scope) : null;
+                    const active = reading ? reading.active :
                       v(a.lighting) === 'on' ||
                       (!a.lighting && Number(v(a.light_count)) > 0);
 
@@ -861,11 +912,11 @@ class TechAtHomeHomeCard extends HTMLElement {
 
                         <div class="indicator">
 
-                          ${a.light_count
+                          ${(reading || a.light_count)
                             ? `
                               <span class="light">
                                 ${icon('mdi:lightbulb-outline')}
-                                ${esc(count(s(a.light_count), 'lighting'))}
+                                ${esc(reading?.text ?? count(s(a.light_count), 'lighting'))}
                               </span>
                             `
                             : ''
@@ -1028,7 +1079,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
           margin: 10px 0;
         }
 
-        input {
+        input, select {
           box-sizing: border-box;
           width: 100%;
           padding: 10px;
@@ -1074,7 +1125,27 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
       let input;
       const value = type === 'navigation' ? areaPath(obj) : obj[key] ?? '';
 
-      if ((type === 'icon' || type === 'navigation') && customElements.get('ha-selector')) {
+      if (type === 'boolean') {
+        input = document.createElement('input');
+        input.type = 'checkbox';
+        input.style.width = 'auto';
+        input.checked = value === true;
+        input.setAttribute('aria-label', label);
+        input.addEventListener('change', () => change(key, input.checked));
+      } else if (type === 'lighting_scope') {
+        input = document.createElement('select');
+        input.setAttribute('aria-label', label);
+        const scopes = lightingScopes(this._hass?.states);
+        if (value && !scopes.has(value)) scopes.set(value, value + ' (indisponível)');
+        for (const [id, name] of [['', 'Manual / sem associação'], ...scopes]) {
+          const option = document.createElement('option');
+          option.value = id;
+          option.textContent = name;
+          input.append(option);
+        }
+        input.value = value;
+        input.addEventListener('change', () => change(key, input.value));
+      } else if ((type === 'icon' || type === 'navigation') && customElements.get('ha-selector')) {
         input = document.createElement('ha-selector');
         input.hass = this._hass;
         input.selector = type === 'icon' ? { icon: {} } : { navigation: {} };
