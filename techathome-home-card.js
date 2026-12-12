@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.1.4 — LAB prototype */
+/* Tech@Home Home Card 0.1.5 — LAB prototype */
 
-const VERSION = '0.1.4';
+const VERSION = '0.1.5';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -243,55 +243,93 @@ class TechAtHomeHomeCard extends HTMLElement {
 
   _graph() {
 
-    const data = this._history;
-
+    const data = this._history
+      .filter(x => Number.isFinite(x.t))
+      .slice()
+      .sort((a, b) => a.t - b.t);
     const valid = data.filter(x => Number.isFinite(x.v));
 
     if (valid.length < 2) {
       return '<span class="muted">Histórico indisponível</span>';
     }
 
-    const lo = Math.min(...valid.map(x => x.v));
-    const hi = Math.max(...valid.map(x => x.v));
-
+    // Display trend only: aggregate samples in time buckets.
+    // Keep unavailable intervals separate; never interpolate across them.
     const first = valid[0].t;
     const last = valid.at(-1).t;
-
-    let d = '';
-    let open = false;
+    const hours = Math.max(1, Math.min(168, Number(this._config?.history_hours) || 24));
+    const bucketMs = hours * 3600000 / 48;
+    const segments = [];
+    let points = [], bucket = null;
+    const flush = () => {
+      if (bucket) {
+        points.push({ t: bucket.t / bucket.n, v: bucket.v / bucket.n });
+        bucket = null;
+      }
+    };
+    const close = () => {
+      flush();
+      if (points.length) segments.push(points);
+      points = [];
+    };
 
     for (const x of data) {
-
       if (!Number.isFinite(x.v)) {
-        open = false;
+        close();
         continue;
       }
+      const k = Math.floor((x.t - first) / bucketMs);
+      if (bucket && bucket.k !== k) flush();
+      if (!bucket) bucket = { k, t: 0, v: 0, n: 0 };
+      bucket.t += x.t;
+      bucket.v += x.v;
+      bucket.n++;
+    }
+    close();
 
-      const px =
-        3 + 154 * (x.t - first) / Math.max(1, last - first);
+    // A minimum vertical range avoids magnifying tenths of a degree.
+    const unit = this._state(this._config?.temperature)?.attributes?.unit_of_measurement;
+    const minRange = unit === '°F' ? 3.6 : 2;
+    const values = segments.flat().map(p => p.v);
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const range = Math.max(minRange, high - low);
+    const lo = (low + high - range) / 2;
+    const xPos = t => 3 + 154 * (t - first) / Math.max(1, last - first);
+    const yPos = v => 51 - 46 * (v - lo) / range;
+    const fmt = n => n.toFixed(2);
+    let d = '';
+    let dots = '';
 
-      const py =
-        51 - 46 * (x.v - lo) / Math.max(.1, hi - lo);
-
-      d +=
-        (open ? 'L' : 'M') +
-        px.toFixed(1) +
-        ' ' +
-        py.toFixed(1) +
-        ' ';
-
-      open = true;
-
+    for (const segment of segments) {
+      const coords = segment.map(p => ({ x: xPos(p.t), y: yPos(p.v) }));
+      const p = coords[0];
+      if (coords.length === 1) {
+        dots += '<circle cx="' + fmt(p.x) + '" cy="' + fmt(p.y) + '" r="1" fill="#c5b398"/>';
+        continue;
+      }
+      d += 'M' + fmt(p.x) + ' ' + fmt(p.y) + ' ';
+      for (let i = 1; i < coords.length; i++) {
+        const a = coords[i - 1], b = coords[i];
+        const mid = (a.x + b.x) / 2;
+        // Horizontal control points: smooth joins without overshoot.
+        d += 'C' + fmt(mid) + ' ' + fmt(a.y) + ' ' +
+          fmt(mid) + ' ' + fmt(b.y) + ' ' +
+          fmt(b.x) + ' ' + fmt(b.y) + ' ';
+      }
     }
 
     return `
       <svg viewBox="0 0 160 56"
            role="img"
-           aria-label="Histórico de temperatura">
+           aria-label="Tendência de temperatura: médias das leituras por intervalo">
         <path d="${d}"
               stroke="#c5b398"
               stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
               fill="none"/>
+        ${dots}
       </svg>
     `;
 
@@ -492,6 +530,12 @@ class TechAtHomeHomeCard extends HTMLElement {
           gap: 8px;
           justify-content: space-around;
           text-align: center;
+        }
+
+        .summary.divided {
+          border-top: 1px solid var(--th-summary-divider, rgba(240, 238, 234, .14));
+          margin-top: 10px;
+          padding-top: 10px;
         }
 
         .summary > div {
@@ -717,7 +761,7 @@ class TechAtHomeHomeCard extends HTMLElement {
 
                   ${summaries.length
                     ? `
-                      <div class="summary">
+                      <div class="summary ${c.temperature || c.climate ? 'divided' : ''}">
 
                         ${summaries.map(([k, n, i]) => `
                           <div>
