@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.1.5 — LAB prototype */
+/* Tech@Home Home Card 0.1.6 — LAB prototype */
 
-const VERSION = '0.1.5';
+const VERSION = '0.1.6';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -41,9 +41,15 @@ const accessFields = [
   ['state_entity', 'Sensor de estado', 'entity']
 ];
 
-function count(s) {
+function count(s, kind) {
   if (!s || ['unknown', 'unavailable'].includes(s.state)) {
     return '—';
+  }
+
+  // A group reports activity, not the number of active members.
+  if (kind === 'lighting') {
+    if (s.state === 'off') return '0';
+    if (s.state === 'on') return 'Ligado';
   }
 
   const v = Number(s.state);
@@ -766,7 +772,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                         ${summaries.map(([k, n, i]) => `
                           <div>
                             ${icon(i)}
-                            <strong>${esc(count(s(c[k])))}</strong>
+                            <strong>${esc(count(s(c[k]), k === 'cover_count' ? 'cover' : 'lighting'))}</strong>
                             <span class="muted">${n}</span>
                           </div>
                         `).join('')}
@@ -859,7 +865,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                             ? `
                               <span class="light">
                                 ${icon('mdi:lightbulb-outline')}
-                                ${esc(count(s(a.light_count)))}
+                                ${esc(count(s(a.light_count), 'lighting'))}
                               </span>
                             `
                             : ''
