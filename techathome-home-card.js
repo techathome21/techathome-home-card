@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.1.7 — LAB prototype */
+/* Tech@Home Home Card 0.1.8 — LAB prototype */
 
-const VERSION = '0.1.7';
+const VERSION = '0.1.8';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -30,7 +30,7 @@ const areaFields = [
   ['name', 'Designação', 'text'],
   ['icon', 'Ícone', 'icon'],
   ['navigation_path', 'Navigation path', 'navigation'],
-  ['lighting_scope', 'Tech@Home Lighting — âmbito', 'lighting_scope'],
+  ['lighting_scopes', 'Tech@Home Lighting — áreas / âmbito', 'lighting_scopes'],
   ['lighting', 'Grupo iluminação', 'entity'],
   ['light_count', 'Contador luzes', 'entity'],
   ['cover_count', 'Contador estores', 'entity']
@@ -92,6 +92,43 @@ function lightingReading(states, scope) {
       String(on),
     total
   };
+}
+
+// A global scope may not be combined with any other scope: its members
+// can overlap area scopes. Distinct native HA areas are disjoint.
+function selectedLightingScopes(area) {
+  const raw = Array.isArray(area.lighting_scopes) ? area.lighting_scopes :
+    area.lighting_scope ? [area.lighting_scope] : [];
+  return [...new Set(raw.filter(x => typeof x === 'string' && x.length))];
+}
+
+function validLightingScopes(scopes) {
+  return scopes.every(x => ['global', 'interior', 'exterior'].includes(x) ||
+    (x.startsWith('area:') && x.length > 5)) &&
+    (scopes.length <= 1 || scopes.every(x => x.startsWith('area:')));
+}
+
+function aggregateLighting(states, scopes) {
+  if (!validLightingScopes(scopes) || !scopes.length)
+    return { active: false, text: '—', total: null };
+  if (scopes.length === 1) return lightingReading(states, scopes[0]);
+  let on = 0, unavailable = 0, total = 0, missing = 0, incompleteTotal = false;
+  for (const scope of scopes) {
+    const n = lightingNumber(lightingMetric(states, scope, 'on'));
+    const u = lightingNumber(lightingMetric(states, scope, 'unavailable'));
+    const t = lightingNumber(lightingMetric(states, scope, 'total'));
+    if (n === null || u === null || t === null ||
+        (n !== null && u !== null && t !== null && n + u > t)) missing++;
+    if (n !== null) on += n;
+    if (u !== null) unavailable += u;
+    if (t === null) incompleteTotal = true;
+    else total += t;
+  }
+  const uncertain = missing > 0 || unavailable > 0;
+  let text = on === 0 && uncertain ? '—' : String(on);
+  if (unavailable) text += ' · ' + unavailable + ' indisp.';
+  if (missing) text += ' · ?';
+  return { active: on > 0, text, total: incompleteTotal || missing ? null : total };
 }
 
 function lightingScopes(states) {
@@ -893,7 +930,8 @@ class TechAtHomeHomeCard extends HTMLElement {
 
                   ${areas.map((a, i) => {
 
-                    const reading = a.lighting_scope ? lightingReading(lightingStates, a.lighting_scope) : null;
+                    const scopes = selectedLightingScopes(a);
+                    const reading = scopes.length ? aggregateLighting(lightingStates, scopes) : null;
                     const active = reading ? reading.active :
                       v(a.lighting) === 'on' ||
                       (!a.lighting && Number(v(a.light_count)) > 0);
@@ -1039,6 +1077,11 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
   set hass(h) {
 
     this._hass = h;
+    const signature = JSON.stringify([...lightingScopes(h?.states)]);
+    if (signature !== this._lightingScopeSignature) {
+      this._lightingScopeSignature = signature;
+      this.shadowRoot.querySelectorAll('[data-lighting-scopes]').forEach(p => p.refreshScopes?.());
+    }
 
     this.shadowRoot
       .querySelectorAll('ha-entity-picker, ha-selector, ha-icon-picker')
@@ -1078,6 +1121,11 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
           gap: 4px;
           margin: 10px 0;
         }
+
+        .lighting-scopes { display: grid; gap: 7px; }
+        .lighting-scopes label { display: flex; align-items: center; gap: 8px; }
+        .lighting-scopes input { width: auto; margin: 0; }
+        .lighting-scopes small { color: var(--secondary-text-color); }
 
         input, select {
           box-sizing: border-box;
@@ -1132,19 +1180,47 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
         input.checked = value === true;
         input.setAttribute('aria-label', label);
         input.addEventListener('change', () => change(key, input.checked));
-      } else if (type === 'lighting_scope') {
-        input = document.createElement('select');
+      } else if (type === 'lighting_scopes') {
+        input = document.createElement('div');
+        input.className = 'lighting-scopes';
+        input.dataset.lightingScopes = 'true';
+        input.setAttribute('role', 'group');
         input.setAttribute('aria-label', label);
-        const scopes = lightingScopes(this._hass?.states);
-        if (value && !scopes.has(value)) scopes.set(value, value + ' (indisponível)');
-        for (const [id, name] of [['', 'Manual / sem associação'], ...scopes]) {
-          const option = document.createElement('option');
-          option.value = id;
-          option.textContent = name;
-          input.append(option);
-        }
-        input.value = value;
-        input.addEventListener('change', () => change(key, input.value));
+        let selected = selectedLightingScopes(obj);
+        const draw = () => {
+          input.replaceChildren();
+          const scopes = lightingScopes(this._hass?.states);
+          for (const id of selected) {
+            if (!scopes.has(id)) scopes.set(id, id + ' (indisponível)');
+          }
+          const hint = document.createElement('small');
+          hint.textContent = 'Escolhe um âmbito global ou várias áreas HA. Sem seleção: configuração manual.';
+          input.append(hint);
+          for (const [id, name] of scopes) {
+            const row = document.createElement('label');
+            const check = document.createElement('input');
+            check.type = 'checkbox';
+            check.checked = selected.includes(id);
+            check.addEventListener('change', () => {
+              if (check.checked) {
+                selected = id.startsWith('area:')
+                  ? [...new Set([...selected.filter(x => x.startsWith('area:')), id])]
+                  : [id];
+              } else selected = selected.filter(x => x !== id);
+              change(key, [...selected]);
+              draw();
+            });
+            row.append(check, document.createTextNode(name));
+            input.append(row);
+          }
+          if (!validLightingScopes(selected)) {
+            const warning = document.createElement('small');
+            warning.textContent = 'Seleção incompatível: escolhe um âmbito global ou apenas áreas distintas.';
+            input.append(warning);
+          }
+        };
+        input.refreshScopes = draw;
+        draw();
       } else if ((type === 'icon' || type === 'navigation') && customElements.get('ha-selector')) {
         input = document.createElement('ha-selector');
         input.hass = this._hass;
