@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.1.3 — LAB prototype */
+/* Tech@Home Home Card 0.1.4 — LAB prototype */
 
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -355,6 +355,31 @@ class TechAtHomeHomeCard extends HTMLElement {
 
     const label = x => labels[x] || x || '—';
 
+    const weatherLabels = {
+      sunny: 'Ensolarado',
+      'clear-night': 'Céu limpo',
+      cloudy: 'Nublado',
+      partlycloudy: 'Parcialmente nublado',
+      rainy: 'Chuva',
+      pouring: 'Chuva intensa',
+      fog: 'Nevoeiro',
+      hail: 'Granizo',
+      lightning: 'Trovoada',
+      'lightning-rainy': 'Trovoada com chuva',
+      snowy: 'Neve',
+      'snowy-rainy': 'Chuva e neve',
+      windy: 'Vento',
+      'windy-variant': 'Vento e nuvens',
+      exceptional: 'Condições excecionais',
+      unavailable: 'Indisponível',
+      unknown: 'Desconhecido'
+    };
+
+    const weatherLabel = state =>
+      weatherLabels[state] ||
+      (state && this._hass?.localize?.('component.weather.entity_component._.state.' + state)) ||
+      '—';
+
     this.shadowRoot.innerHTML = `
 
       <style>
@@ -614,7 +639,7 @@ class TechAtHomeHomeCard extends HTMLElement {
               ? '<div class="muted ' +
                 (alarm?.state === 'triggered' ? 'alert' : '') +
                 '">' +
-                esc(label(alarm?.state)) +
+                'Alarme · ' + esc(label(alarm?.state)) +
                 '</div>'
               : ''
             }
@@ -628,7 +653,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                   ${esc(weather?.attributes?.temperature ?? '—')}°
                 </div>
                 <div class="muted">
-                  Exterior · ${esc(weather?.state ?? '—')}
+                  Exterior · ${esc(weatherLabel(weather?.state))}
                 </div>
               </div>
             `
