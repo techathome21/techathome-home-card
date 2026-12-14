@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.1.8 — LAB prototype */
+/* Tech@Home Home Card 0.1.9 — LAB prototype */
 
-const VERSION = '0.1.8';
+const VERSION = '0.1.9';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -140,6 +140,23 @@ function lightingScopes(states) {
         a.area_id === a.scope.slice(5)) scopes.set(a.scope, a.area_name || a.area_id);
   }
   return scopes;
+}
+
+function alarmPresentation(state) {
+  switch (state) {
+    case 'disarmed': return { text: 'Desarmado', tone: 'neutral', icon: 'mdi:shield-off-outline' };
+    case 'armed_home': return { text: 'Armado em casa', tone: 'armed', icon: 'mdi:shield-home' };
+    case 'armed_away': return { text: 'Armado ausente', tone: 'armed', icon: 'mdi:shield-lock' };
+    case 'armed_night': return { text: 'Armado noite', tone: 'armed', icon: 'mdi:shield-moon' };
+    case 'armed_vacation': return { text: 'Armado férias', tone: 'armed', icon: 'mdi:shield-lock' };
+    case 'armed_custom_bypass': return { text: 'Armado personalizado', tone: 'armed', icon: 'mdi:shield-check' };
+    case 'arming': return { text: 'A armar', tone: 'pending', icon: 'mdi:shield-outline' };
+    case 'disarming': return { text: 'A desarmar', tone: 'pending', icon: 'mdi:shield-outline' };
+    case 'pending': return { text: 'Pendente', tone: 'pending', icon: 'mdi:shield-alert-outline' };
+    case 'triggered': return { text: 'Disparado', tone: 'triggered', icon: 'mdi:shield-alert' };
+    case 'unavailable': return { text: 'Indisponível', tone: 'error', icon: 'mdi:shield-alert-outline' };
+    default: return { text: 'Estado desconhecido', tone: 'pending', icon: 'mdi:shield-question-outline' };
+  }
 }
 
 function icon(name) {
@@ -449,6 +466,7 @@ class TechAtHomeHomeCard extends HTMLElement {
     const temp = s(c.temperature);
     const cl = s(c.climate);
     const alarm = s(c.alarm);
+    const alarmView = alarmPresentation(alarm?.state ?? 'unavailable');
 
     const lightingStates = this._hass?.states || {};
     const readings = {};
@@ -560,6 +578,32 @@ class TechAtHomeHomeCard extends HTMLElement {
         .muted {
           color: #aaa;
           font-size: 12px;
+        }
+
+        .alarm-state {
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          line-height: 1.35;
+        }
+
+        .alarm-state ha-icon {
+          --mdc-icon-size: 15px;
+          flex-shrink: 0;
+          color: inherit;
+        }
+
+        .alarm-neutral { color: var(--th-alarm-disarmed, #aaa); }
+        .alarm-armed { color: var(--th-alarm-armed, #79b99e); }
+        .alarm-pending { color: var(--th-alarm-pending, #e9b65a); }
+        .alarm-triggered, .alarm-error { color: var(--th-alarm-alert, #ee7777); }
+
+        @media (prefers-reduced-motion: no-preference) {
+          .alarm-triggered ha-icon { animation: th-alarm-pulse 1.6s ease-in-out infinite; }
+          @keyframes th-alarm-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+          }
         }
 
         .greeting {
@@ -773,11 +817,10 @@ class TechAtHomeHomeCard extends HTMLElement {
             </div>
 
             ${c.alarm
-              ? '<div class="muted ' +
-                (alarm?.state === 'triggered' ? 'alert' : '') +
-                '">' +
-                'Alarme · ' + esc(label(alarm?.state)) +
-                '</div>'
+              ? `<div class="muted alarm-state alarm-${alarmView.tone}">
+                  ${icon(alarmView.icon)}
+                  <span>Alarme · ${esc(alarmView.text)}</span>
+                </div>`
               : ''
             }
 
