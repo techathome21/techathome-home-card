@@ -19,3 +19,7 @@ Lista configurável de áreas, sem hierarquia de pisos obrigatória. Cada entrad
 
 ## Secções opcionais
 Omitir módulos não configurados, incluindo o título ACESSOS quando a lista está vazia; manter indicação de indisponibilidade para entidades configuradas. Varandas e terraços integram EXTERIOR quando associados pelo integrador.
+
+## Contrato implementado V0.2.4
+
+Lighting e Covers resolvem sensores através de atributos de scope e IDs nativos; global/piso não se combinam com outros âmbitos, apenas áreas distintas podem ser somadas. Climate resolve system_id persistente e usa status/tone e contadores da integração, sem inferir atividade térmica. O modo automático é opt-in e independente em cada subsistema. Climate paths são indexados por system_id; modos manuais preservados. Sem comandos de controlo térmico na Home. Ver [guia de configuração](NATIVE_INTEGRATIONS.md).
