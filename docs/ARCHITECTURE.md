@@ -23,3 +23,17 @@ Omitir módulos não configurados, incluindo o título ACESSOS quando a lista es
 ## Contrato implementado V0.2.4
 
 Lighting e Covers resolvem sensores através de atributos de scope e IDs nativos; global/piso não se combinam com outros âmbitos, apenas áreas distintas podem ser somadas. Climate resolve system_id persistente e usa status/tone e contadores da integração, sem inferir atividade térmica. O modo automático é opt-in e independente em cada subsistema. Climate paths são indexados por system_id; modos manuais preservados. Sem comandos de controlo térmico na Home. Ver [guia de configuração](NATIVE_INTEGRATIONS.md).
+
+## English
+
+# Architecture
+
+One `custom:techathome-home-card` Lovelace card runs in a Home `panel` view. The centralized codebase contains independent header, comfort/history, summary, access, area, alert, and system-status/navigation modules, with no required Mushroom, card-mod, or other custom-card dependency.
+
+CSS Grid/Flexbox, `clamp()`, `ResizeObserver`, container queries where supported, safe-area insets, and real available height provide responsive layout. The card must not assume `100dvh`, reduce controls below safe dimensions, or perform destructive global HA DOM changes. Safe scrolling is allowed when content cannot fit.
+
+Configuration enters through `setConfig`; live data enters through `hass`. Configuration, entity resolution, rendering, and actions remain separated. Unknown, unavailable, missing, reconnecting, and stale-response cases must be handled without credentials or customer data. Navigation uses configured paths and HA permissions. Native HA top navigation owns system views; the card has no bottom bar.
+
+The configurable area list represents aggregate destinations rather than a mandatory floor hierarchy. Each Area Card may represent ROOMS, a floor, OUTDOOR, or another aggregate destination and points to installer-created Room Card subviews. Optional modules are omitted entirely when unconfigured.
+
+In V0.2.4, Lighting and Covers resolve sensors by scope attributes and native IDs; global/floor scopes do not combine with other scopes, while distinct areas may be added. Climate resolves persistent `system_id` and consumes integration status, tone, and counters without inferring thermal activity. Automatic mode is opt-in per subsystem; manual configuration is preserved. Climate paths are keyed by `system_id`. Home Card sends no HVAC control commands. See [Native integrations](NATIVE_INTEGRATIONS.md).

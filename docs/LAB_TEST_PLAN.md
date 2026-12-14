@@ -59,3 +59,31 @@ Registar dispositivo, resolução/viewport CSS, orientação, versão frontend, 
 ## Aceitação posterior
 
 Consultar [relatório V0.2.4](LAB_VALIDATION_0.2.4.md) para evidência de Lighting, Covers e Climate e limitações pendentes. Não assumir aprovação de todos os cenários a partir da aceitação funcional geral.
+
+## English
+
+# LAB validation plan
+
+Current baseline: 0.2.4. Only results explicitly reported by the installer are marked as validated; all others remain pending.
+
+### Preparation and interface
+
+- [ ] Record the LAB configuration without exporting customer data; use a separate `techathome-home-lab` panel view.
+- [ ] Record HA/frontend/Companion versions, device, usable viewport, and source sensor/history behavior.
+- [ ] Test Android, iOS, browser, and Companion on phone/tablet portrait and landscape, including rotation, notches, system bars, keyboard, enlarged text, short screens, and many areas/access controls.
+- [ ] Confirm safe no-scroll behavior where content fits and accessible scroll fallback otherwise, with no clipping, overlap, unreachable controls, or navigation regressions.
+
+### Functionality and robustness
+
+- [ ] Compare counters with real state and distinguish zero from unknown/unavailable.
+- [ ] Verify area lighting highlights, cover movement/open indicators, real thermal history, and reported HVAC mode/action.
+- [ ] Safely test access confirmation/feedback, alarm states, CCTV navigation without Home streaming, contextual alerts, optional systems, missing entities, reconnect/restart, delayed responses, repeated navigation, and card teardown.
+- [ ] Verify editor validation and configuration preservation after update.
+
+### Replication and release
+
+- [ ] Test apartment, multi-floor home, and hybrid destinations; grids with 1, 2, 4, 6, 8, 9, 12, and more areas; long names; and a second installation with different entities.
+- [ ] Validate clean installation and update through HACS only when distribution exists.
+- [ ] Measure the five-minute configuration target on a prepared installation and record evidence, version, regressions, and limitations. Block stable release for critical failures.
+
+Reported results: V0.1.3 native top bar, removed bottom bar, icon selector, and Navigation Path; V0.1.4 alarm prefix and Portuguese weather. See [V0.2.4 report](LAB_VALIDATION_0.2.4.md) for native integration evidence. General functional acceptance does not prove every individual scenario.
