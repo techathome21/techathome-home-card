@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.2.4 — LAB prototype */
+/* Tech@Home Home Card 0.2.5 — Smart Configuration Editor — LAB */
 
-const VERSION = '0.2.4';
+const VERSION = '0.2.5';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -118,6 +118,16 @@ function validLightingScopes(scopes) {
     (x.startsWith('area:') && x.length > 5) ||
     (x.startsWith('floor:') && x.length > 6)) &&
     (scopes.length <= 1 || scopes.every(x => x.startsWith('area:')));
+}
+
+// A configured scope remains authoritative even if its sensors disappear.
+function manualFieldHidden(key, config, area = false) {
+  if (!area) return (config.lighting_auto === true && ['interior_count','exterior_count'].includes(key)) ||
+    (config.covers_auto === true && key === 'cover_count');
+  const lighting = selectedLightingScopes(config);
+  const covers = selectedCoverScopes(config);
+  return (['lighting','light_count'].includes(key) && lighting.length > 0) ||
+    (key === 'cover_count' && covers.length > 0);
 }
 
 function aggregateLighting(states, scopes) {
@@ -636,14 +646,16 @@ class TechAtHomeHomeCard extends HTMLElement {
 
     const lightingStates = this._hass?.states || {};
     const readings = {};
-    if (c.lighting_auto === true && !c.interior_count) readings.interior_count = lightingReading(lightingStates, 'interior');
-    if (c.lighting_auto === true && !c.exterior_count) readings.exterior_count = lightingReading(lightingStates, 'exterior');
-    if (c.covers_auto === true && !c.cover_count) readings.cover_count = aggregateCovers(lightingStates, ['global']);
+    if (c.lighting_auto === true) readings.interior_count = lightingReading(lightingStates, 'interior');
+    if (c.lighting_auto === true) readings.exterior_count = lightingReading(lightingStates, 'exterior');
+    if (c.covers_auto === true) readings.cover_count = aggregateCovers(lightingStates, ['global']);
     const summaries = [
       ['interior_count', 'Luzes interior', 'mdi:lightbulb-group-outline'],
       ['exterior_count', 'Luzes exterior', 'mdi:outdoor-lamp'],
       ['cover_count', 'Estores abertos', 'mdi:blinds']
-    ].filter(([k]) => c[k] || (readings[k] && (!['exterior_count','cover_count'].includes(k) || readings[k].total !== 0)));
+    ].filter(([k]) => readings[k]
+      ? (!['exterior_count','cover_count'].includes(k) || readings[k].total !== 0)
+      : Boolean(c[k]));
 
     const areas = Array.isArray(c.areas)
       ? c.areas
@@ -1173,7 +1185,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                     const scopes = selectedLightingScopes(a);
                     const reading = scopes.length ? aggregateLighting(lightingStates, scopes) : null;
                     const coverScopesForArea = selectedCoverScopes(a);
-                    const coverReading = !a.cover_count && coverScopesForArea.length ? aggregateCovers(lightingStates, coverScopesForArea) : null;
+                    const coverReading = coverScopesForArea.length ? aggregateCovers(lightingStates, coverScopesForArea) : null;
                     const active = reading ? reading.active :
                       v(a.lighting) === 'on' ||
                       (!a.lighting && Number(v(a.light_count)) > 0);
@@ -1202,7 +1214,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                             : ''
                           }
 
-                          ${a.cover_count || (coverReading && coverReading.total !== 0)
+                          ${(coverReading ? coverReading.total !== 0 : Boolean(a.cover_count))
                             ? `
                               <span class="${coverReading ? 'cover-' + coverReading.tone : ''}">
                                 ${icon('mdi:blinds')}
@@ -1384,6 +1396,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
           margin: 10px 0;
         }
 
+        .field[hidden] { display: none; }
         .lighting-scopes { display: grid; gap: 7px; }
         .lighting-scopes label { display: flex; align-items: center; gap: 8px; }
         .lighting-scopes input { width: auto; margin: 0; }
@@ -1427,6 +1440,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
       const wrap = document.createElement('div');
       wrap.className = 'field';
+      wrap.dataset.fieldKey = key;
 
       const title = document.createElement('div');
       title.textContent = label;
@@ -1569,24 +1583,33 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
       wrap.append(input);
       parent.append(wrap);
+      return wrap;
 
     };
 
+    const generalFields = new Map();
+    const refreshGeneralVisibility = () => {
+      for (const [key, wrap] of generalFields) wrap.hidden = manualFieldHidden(key, this._config);
+    };
     fields.forEach(f => {
 
-      addField(form, f, this._config, (k, v) => {
+      const wrap = addField(form, f, this._config, (k, v) => {
+        if (JSON.stringify(this._config[k]) === JSON.stringify(v)) return;
 
         this._config = {
           ...this._config,
           [k]: v
         };
 
+        refreshGeneralVisibility();
         this._emit();
         if (k === 'climate_auto') this._render();
 
       });
+      generalFields.set(f[0], wrap);
 
     });
+    refreshGeneralVisibility();
 
     if (this._config.climate_auto === true) {
       const section = document.createElement('fieldset');
@@ -1648,12 +1671,19 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
         const block = document.createElement('fieldset');
 
+        const blockFields = new Map();
+        const refreshAreaVisibility = () => {
+          if (key !== 'areas') return;
+          const current = this._config.areas[i];
+          for (const [fieldKey, wrap] of blockFields) wrap.hidden = manualFieldHidden(fieldKey, current, true);
+        };
         defs.forEach(f => {
 
-          addField(block, f, obj, (k, v) => {
+          const wrap = addField(block, f, obj, (k, v) => {
 
             const next = [...(key === 'climates' ? climateSystems(this._config) : this._config[key])];
 
+            if (JSON.stringify(next[i][k]) === JSON.stringify(v)) return;
             next[i] = {
               ...next[i],
               [k]: v
@@ -1664,11 +1694,14 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
               [key]: next
             };
 
+            refreshAreaVisibility();
             this._emit();
 
           });
+          blockFields.set(f[0], wrap);
 
         });
+        refreshAreaVisibility();
 
         const del = document.createElement('button');
 
@@ -1703,7 +1736,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
         this._config = {
           ...this._config,
-          [key]: [...list, { name: '' }]
+          [key]: [...(key === 'climates' ? climateSystems(this._config) : (this._config[key] || [])), { name: '' }]
         };
 
         this._emit();
