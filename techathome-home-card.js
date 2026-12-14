@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.2.2 — LAB prototype */
+/* Tech@Home Home Card 0.2.3 — LAB prototype */
 
-const VERSION = '0.2.2';
+const VERSION = '0.2.3';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -20,7 +20,8 @@ const fields = [
   ['lighting_auto', 'Tech@Home Lighting — contadores automáticos', 'boolean'],
   ['interior_count', 'Iluminação interior', 'entity'],
   ['exterior_count', 'Iluminação exterior', 'entity'],
-  ['cover_count', 'Estores abertos', 'entity'],
+  ['covers_auto', 'Tech@Home Covers — contador automático', 'boolean'],
+  ['cover_count', 'Estores abertos (manual)', 'entity'],
   ['alarm', 'Alarme', 'entity'],
   ['history_hours', 'Horas de histórico', 'number']
 ];
@@ -32,7 +33,8 @@ const areaFields = [
   ['lighting_scopes', 'Tech@Home Lighting — pisos / áreas / âmbito', 'lighting_scopes'],
   ['lighting', 'Grupo iluminação', 'entity'],
   ['light_count', 'Contador luzes', 'entity'],
-  ['cover_count', 'Contador estores', 'entity']
+  ['cover_scopes', 'Tech@Home Covers — pisos / áreas / âmbito', 'cover_scopes'],
+  ['cover_count', 'Contador estores (manual)', 'entity']
 ];
 
 const climateFields = [
@@ -154,6 +156,65 @@ function lightingScopes(states) {
     }
   }
   return scopes;
+}
+
+// Covers v1.0.0 contract. IDs are discovered from native scope attributes.
+function coverScopes(states) {
+  const scopes = new Map();
+  for (const [id, st] of Object.entries(states || {})) {
+    const a = st.attributes || {};
+    if (!id.startsWith('sensor.techathome_covers_') || !id.endsWith('_total')) continue;
+    if (a.scope === 'global') scopes.set('global', 'Todos os estores');
+    else if (typeof a.scope === 'string' && a.scope.startsWith('area:') && a.area_id === a.scope.slice(5))
+      scopes.set(a.scope, 'Área — ' + (a.area_name || a.area_id));
+    else if (typeof a.scope === 'string' && a.scope.startsWith('floor:') && a.floor_id === a.scope.slice(6))
+      scopes.set(a.scope, 'Piso — ' + (a.floor_name || a.floor_id));
+  }
+  return scopes;
+}
+
+function selectedCoverScopes(area) {
+  return [...new Set((Array.isArray(area.cover_scopes) ? area.cover_scopes : [])
+    .filter(x => typeof x === 'string' && x.length))];
+}
+
+function validCoverScopes(scopes) {
+  return scopes.every(x => x === 'global' || (x.startsWith('area:') && x.length > 5) ||
+    (x.startsWith('floor:') && x.length > 6)) &&
+    (scopes.length <= 1 || scopes.every(x => x.startsWith('area:')));
+}
+
+function coverMetric(states, scope, metric) {
+  const prefix = 'sensor.techathome_covers_';
+  const matches = Object.entries(states || {}).filter(([id, st]) =>
+    id.startsWith(prefix) && id.endsWith('_' + metric) && st.attributes?.scope === scope &&
+    (!scope.startsWith('area:') || st.attributes.area_id === scope.slice(5)) &&
+    (!scope.startsWith('floor:') || st.attributes.floor_id === scope.slice(6)));
+  return matches.length === 1 ? matches[0][1] : undefined;
+}
+
+function aggregateCovers(states, scopes) {
+  const unknown = {text:'—', tone:'error', total:null};
+  if (!scopes.length || !validCoverScopes(scopes)) return unknown;
+  const keys = ['open','closed','opening','closing','unavailable'];
+  const sums = Object.fromEntries(keys.map(k=>[k,0]));
+  let total=0, missing=0;
+  for (const scope of scopes) {
+    const t = lightingNumber(coverMetric(states,scope,'total'));
+    const counts = keys.map(k=>lightingNumber(coverMetric(states,scope,k)));
+    if (t === null || counts.some(n=>n===null) || counts.reduce((a,b)=>a+b,0)!==t) {
+      missing++; continue;
+    }
+    total += t;
+    keys.forEach((k,i)=>sums[k]+=counts[i]);
+  }
+  const moving = sums.opening+sums.closing;
+  let text = sums.open === 0 && (missing || sums.unavailable) ? '—' : String(sums.open);
+  if (sums.opening) text += ' · ↑' + sums.opening;
+  if (sums.closing) text += ' · ↓' + sums.closing;
+  if (sums.unavailable) text += ' · ' + sums.unavailable + ' indisp.';
+  if (missing) text += ' · ?';
+  return {text, total:missing?null:total, tone:missing||sums.unavailable?'error':moving?'moving':sums.open?'open':'neutral'};
 }
 
 function climateSystems(c) {
@@ -538,11 +599,12 @@ class TechAtHomeHomeCard extends HTMLElement {
     const readings = {};
     if (c.lighting_auto === true && !c.interior_count) readings.interior_count = lightingReading(lightingStates, 'interior');
     if (c.lighting_auto === true && !c.exterior_count) readings.exterior_count = lightingReading(lightingStates, 'exterior');
+    if (c.covers_auto === true && !c.cover_count) readings.cover_count = aggregateCovers(lightingStates, ['global']);
     const summaries = [
       ['interior_count', 'Luzes interior', 'mdi:lightbulb-group-outline'],
       ['exterior_count', 'Luzes exterior', 'mdi:outdoor-lamp'],
       ['cover_count', 'Estores abertos', 'mdi:blinds']
-    ].filter(([k]) => c[k] || (readings[k] && (k !== 'exterior_count' || readings[k].total !== 0)));
+    ].filter(([k]) => c[k] || (readings[k] && (!['exterior_count','cover_count'].includes(k) || readings[k].total !== 0)));
 
     const areas = Array.isArray(c.areas)
       ? c.areas
@@ -803,6 +865,16 @@ class TechAtHomeHomeCard extends HTMLElement {
           color: #e9b65a;
         }
 
+        .cover-neutral { color: #aaa; }
+        .cover-open, .cover-moving { color: var(--th-cover-open, #6ea6d4); }
+        .cover-error { color: var(--th-cover-error, #e9a15a); }
+        .summary > div[class^="cover-"] strong,
+        .indicator span[class^="cover-"] ha-icon { color: inherit; }
+        @media (prefers-reduced-motion: no-preference) {
+          .cover-moving ha-icon { animation: th-cover-pulse 1.6s ease-in-out infinite; }
+          @keyframes th-cover-pulse { 50% { opacity: .45; } }
+        }
+
         .access {
           display: flex;
           flex-wrap: wrap;
@@ -986,7 +1058,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                       <div class="summary ${c.temperature || climates.length ? 'divided' : ''}">
 
                         ${summaries.map(([k, n, i]) => `
-                          <div>
+                          <div class="${k === 'cover_count' && readings[k] ? 'cover-' + readings[k].tone : ''}">
                             ${icon(i)}
                             <strong>${esc(readings[k]?.text ?? count(s(c[k]), k === 'cover_count' ? 'cover' : 'lighting'))}</strong>
                             <span class="muted">${n}</span>
@@ -1061,6 +1133,8 @@ class TechAtHomeHomeCard extends HTMLElement {
 
                     const scopes = selectedLightingScopes(a);
                     const reading = scopes.length ? aggregateLighting(lightingStates, scopes) : null;
+                    const coverScopesForArea = selectedCoverScopes(a);
+                    const coverReading = !a.cover_count && coverScopesForArea.length ? aggregateCovers(lightingStates, coverScopesForArea) : null;
                     const active = reading ? reading.active :
                       v(a.lighting) === 'on' ||
                       (!a.lighting && Number(v(a.light_count)) > 0);
@@ -1089,11 +1163,11 @@ class TechAtHomeHomeCard extends HTMLElement {
                             : ''
                           }
 
-                          ${a.cover_count
+                          ${a.cover_count || (coverReading && coverReading.total !== 0)
                             ? `
-                              <span>
+                              <span class="${coverReading ? 'cover-' + coverReading.tone : ''}">
                                 ${icon('mdi:blinds')}
-                                ${esc(count(s(a.cover_count)))}
+                                ${esc(coverReading?.text ?? count(s(a.cover_count)))}
                               </span>
                             `
                             : ''
@@ -1215,6 +1289,11 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
     if (climateSignature !== this._climateSignature) {
       this._climateSignature = climateSignature;
       this.shadowRoot.querySelectorAll('[data-climate-entities]').forEach(p=>p.refreshEntities?.());
+    }
+    const coverSignature = JSON.stringify([...coverScopes(h?.states)]);
+    if (coverSignature !== this._coverScopeSignature) {
+      this._coverScopeSignature = coverSignature;
+      this.shadowRoot.querySelectorAll('[data-cover-scopes]').forEach(p => p.refreshScopes?.());
     }
     const signature = JSON.stringify([...lightingScopes(h?.states)]);
     if (signature !== this._lightingScopeSignature) {
@@ -1342,16 +1421,18 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
         input.dataset.climateEntities = 'true';
         input.refreshEntities = draw;
         draw();
-      } else if (type === 'lighting_scopes') {
+      } else if (type === 'lighting_scopes' || type === 'cover_scopes') {
         input = document.createElement('div');
         input.className = 'lighting-scopes';
-        input.dataset.lightingScopes = 'true';
+        const isCover = type === 'cover_scopes';
+        if (isCover) input.dataset.coverScopes = 'true';
+        else input.dataset.lightingScopes = 'true';
         input.setAttribute('role', 'group');
         input.setAttribute('aria-label', label);
-        let selected = selectedLightingScopes(obj);
+        let selected = isCover ? selectedCoverScopes(obj) : selectedLightingScopes(obj);
         const draw = () => {
           input.replaceChildren();
-          const scopes = lightingScopes(this._hass?.states);
+          const scopes = isCover ? coverScopes(this._hass?.states) : lightingScopes(this._hass?.states);
           for (const id of selected) {
             if (!scopes.has(id)) scopes.set(id, id + ' (indisponível)');
           }
@@ -1375,7 +1456,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
             row.append(check, document.createTextNode(name));
             input.append(row);
           }
-          if (!validLightingScopes(selected)) {
+          if (!(isCover ? validCoverScopes(selected) : validLightingScopes(selected))) {
             const warning = document.createElement('small');
             warning.textContent = 'Seleção incompatível: escolhe um piso, um âmbito global ou apenas áreas distintas.';
             input.append(warning);
