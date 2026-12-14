@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.2.1 — LAB prototype */
+/* Tech@Home Home Card 0.2.2 — LAB prototype */
 
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -29,7 +29,7 @@ const areaFields = [
   ['name', 'Designação', 'text'],
   ['icon', 'Ícone', 'icon'],
   ['navigation_path', 'Navigation path', 'navigation'],
-  ['lighting_scopes', 'Tech@Home Lighting — áreas / âmbito', 'lighting_scopes'],
+  ['lighting_scopes', 'Tech@Home Lighting — pisos / áreas / âmbito', 'lighting_scopes'],
   ['lighting', 'Grupo iluminação', 'entity'],
   ['light_count', 'Contador luzes', 'entity'],
   ['cover_count', 'Contador estores', 'entity']
@@ -68,7 +68,7 @@ function count(s, kind) {
     : s.state;
 }
 
-// Resolve the Lighting V1.0.2 published entity contract.
+// Resolve Lighting 1.0.2 area/global and 1.1.3 native floor contracts.
 function lightingMetric(states, scope, metric) {
   const prefix = 'sensor.techathome_lighting_';
   const direct = scope === 'global' ? prefix + metric :
@@ -77,7 +77,8 @@ function lightingMetric(states, scope, metric) {
   const matches = Object.entries(states || {}).filter(([id, state]) =>
     id.startsWith(prefix) && id.endsWith('_' + metric) &&
     state.attributes?.scope === scope &&
-    (!scope.startsWith('area:') || state.attributes?.area_id === scope.slice(5)));
+    (!scope.startsWith('area:') || state.attributes?.area_id === scope.slice(5)) &&
+    (!scope.startsWith('floor:') || state.attributes?.floor_id === scope.slice(6)));
   return matches.length === 1 ? matches[0][1] : undefined;
 }
 
@@ -111,7 +112,8 @@ function selectedLightingScopes(area) {
 
 function validLightingScopes(scopes) {
   return scopes.every(x => ['global', 'interior', 'exterior'].includes(x) ||
-    (x.startsWith('area:') && x.length > 5)) &&
+    (x.startsWith('area:') && x.length > 5) ||
+    (x.startsWith('floor:') && x.length > 6)) &&
     (scopes.length <= 1 || scopes.every(x => x.startsWith('area:')));
 }
 
@@ -143,8 +145,13 @@ function lightingScopes(states) {
   for (const [id, state] of Object.entries(states || {})) {
     const a = state.attributes || {};
     if (id.startsWith('sensor.techathome_lighting_') && id.endsWith('_on') &&
-        typeof a.scope === 'string' && a.scope.startsWith('area:') &&
-        a.area_id === a.scope.slice(5)) scopes.set(a.scope, a.area_name || a.area_id);
+        typeof a.scope === 'string') {
+      if (a.scope.startsWith('area:') && a.area_id === a.scope.slice(5))
+        scopes.set(a.scope, 'Área — ' + (a.area_name || a.area_id));
+      if (a.scope.startsWith('floor:') && a.floor_id === a.scope.slice(6) &&
+          typeof a.floor_name === 'string' && a.floor_name.length)
+        scopes.set(a.scope, 'Piso — ' + a.floor_name);
+    }
   }
   return scopes;
 }
@@ -1349,7 +1356,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
             if (!scopes.has(id)) scopes.set(id, id + ' (indisponível)');
           }
           const hint = document.createElement('small');
-          hint.textContent = 'Escolhe um âmbito global ou várias áreas HA. Sem seleção: configuração manual.';
+          hint.textContent = 'Escolhe um piso nativo, um âmbito global ou várias áreas HA. Sem seleção: configuração manual.';
           input.append(hint);
           for (const [id, name] of scopes) {
             const row = document.createElement('label');
@@ -1370,7 +1377,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
           }
           if (!validLightingScopes(selected)) {
             const warning = document.createElement('small');
-            warning.textContent = 'Seleção incompatível: escolhe um âmbito global ou apenas áreas distintas.';
+            warning.textContent = 'Seleção incompatível: escolhe um piso, um âmbito global ou apenas áreas distintas.';
             input.append(warning);
           }
         };
