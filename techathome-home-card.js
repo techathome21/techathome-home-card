@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.2.0 — LAB prototype */
+/* Tech@Home Home Card 0.2.1 — LAB prototype */
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -21,7 +21,6 @@ const fields = [
   ['interior_count', 'Iluminação interior', 'entity'],
   ['exterior_count', 'Iluminação exterior', 'entity'],
   ['cover_count', 'Estores abertos', 'entity'],
-  ['climate', 'Climatização (configuração anterior)', 'entity'],
   ['alarm', 'Alarme', 'entity'],
   ['history_hours', 'Horas de histórico', 'number']
 ];
@@ -153,6 +152,14 @@ function lightingScopes(states) {
 function climateSystems(c) {
   return Array.isArray(c.climates) ? c.climates.filter(x => x && typeof x === 'object') :
     c.climate ? [{name: 'Climatização', icon: 'mdi:thermostat', entities: [c.climate]}] : [];
+}
+
+function normalizeClimateConfig(config) {
+  const { climate, ...rest } = config;
+  if (Array.isArray(config.climates) || climate) {
+    return { ...rest, climates: climateSystems(config) };
+  }
+  return rest;
 }
 
 function climatePresentation(system, states) {
@@ -1188,8 +1195,9 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
   }
 
   setConfig(c) {
-    const same = JSON.stringify(c) === JSON.stringify(this._config);
-    this._config = { ...c };
+    const normalized = normalizeClimateConfig(c);
+    const same = JSON.stringify(normalized) === JSON.stringify(this._config);
+    this._config = normalized;
     if (!same) this._render();
   }
 
@@ -1434,7 +1442,6 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
     fields.forEach(f => {
 
-      if (f[0] === 'climate' && Array.isArray(this._config.climates)) return;
       addField(form, f, this._config, (k, v) => {
 
         this._config = {
