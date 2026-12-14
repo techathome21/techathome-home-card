@@ -1,6 +1,6 @@
 # Plano de validação LAB
 
-Base atual: 0.1.4. Apenas os resultados explicitamente comunicados pelo integrador estão assinalados como validados; restantes testes pendentes.
+Base atual: 0.2.4. Apenas os resultados explicitamente comunicados pelo integrador estão assinalados como validados; restantes testes pendentes.
 
 ## Preparação
 - [ ] Registar configuração LAB sem exportar dados de cliente; selecionar entidades e paths no editor visual.
@@ -43,7 +43,7 @@ Base atual: 0.1.4. Apenas os resultados explicitamente comunicados pelo integrad
 - [x] V0.1.3: seletor de ícones e Navigation Path.
 - [x] V0.1.4: prefixo do alarme e tradução meteorológica.
 
-## Próxima ronda — responsividade 0.1.4
+## Próxima ronda — responsividade V0.2.4
 | Cenário | Resultado |
 |---|---|
 | Smartphone Android/iOS vertical e horizontal | Pendente |
@@ -55,3 +55,7 @@ Base atual: 0.1.4. Apenas os resultados explicitamente comunicados pelo integrad
 | Texto ampliado / ecrã curto: scroll de segurança | Pendente |
 
 Registar dispositivo, resolução/viewport CSS, orientação, versão frontend, captura e presença de scroll/clipping. Não assumir aprovação a partir da sintaxe JavaScript.
+
+## Aceitação posterior
+
+Consultar [relatório V0.2.4](LAB_VALIDATION_0.2.4.md) para evidência de Lighting, Covers e Climate e limitações pendentes. Não assumir aprovação de todos os cenários a partir da aceitação funcional geral.
