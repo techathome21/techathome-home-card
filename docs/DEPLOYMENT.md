@@ -13,3 +13,7 @@ Repositório central privado durante desenvolvimento. GitHub/HACS são o objetiv
 O integrador escolhe livremente as áreas de navegação: DIVISÕES (agregado), pisos ou destinos agregados híbridos; EXTERIOR inclui varandas e terraços. Não é necessário criar pisos artificiais num apartamento.
 
 Configuração independente do código, sem IDs de clientes no source. Atualizações devem preservar configuração; testar migrações e regressões no LAB antes de distribuir. Publicar changelog e instruções de instalação/rollback por release. Artefacto JS, hacs.json e workflow de release serão definidos quando existir implementação validada.
+
+## Atualização V0.2.4
+
+Guardar YAML e JS anterior; substituir JS pelo ficheiro da referência V0.2.4; usar query `?v=0.2.4` no recurso, recarregar frontend. Configurar etiquetas diretamente nas entidades e os sistemas no Options Flow Climate. Ativar as integrações no editor e escolher scopes de iluminação/estores e paths. Ver [guia](NATIVE_INTEGRATIONS.md). Para rollback, restaurar JS/recurso anterior e YAML se necessário. HACS do cartão ainda não validado.
