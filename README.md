@@ -23,7 +23,7 @@ O Home Card V0.2.4 não é uma release HACS e não deve ser promovido a stable n
 
 ### Integrações nativas opcionais
 
-O cartão integra Tech@Home Lighting V1.1.3, Covers V1.0.0 e Climate V1.0.0. Ative os mecanismos automáticos disponíveis:
+O cartão integra Tech@Home Lighting V1.1.3, Covers V1.0.1 e Climate V1.0.1. Ative os mecanismos automáticos disponíveis:
 
 ```yaml
 lighting_auto: true
@@ -74,7 +74,7 @@ Home Card V0.2.4 is not a HACS release and must not be promoted to stable at thi
 
 ### Optional native integrations
 
-The card integrates Tech@Home Lighting V1.1.3, Covers V1.0.0, and Climate V1.0.0. Enable the available automatic mechanisms with `lighting_auto: true`, `covers_auto: true`, and `climate_auto: true`.
+The card integrates Tech@Home Lighting V1.1.3, Covers V1.0.1, and Climate V1.0.1. Enable the available automatic mechanisms with `lighting_auto: true`, `covers_auto: true`, and `climate_auto: true`.
 
 These flags do not mean every view and all navigation are currently generated automatically. The installer still defines the dashboard, subviews, and Navigation Paths. Manual configuration remains backward compatible.
 

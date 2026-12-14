@@ -1,6 +1,6 @@
 # Home Card V0.2.4 — Integrações nativas / Native integrations
 
-Referência LAB de 2026-12-14. Integrações independentes: [Lighting V1.1.3](https://github.com/techathome21/techathome-lighting), [Covers V1.0.0](https://github.com/techathome21/techathome-covers) e [Climate V1.0.0](https://github.com/techathome21/techathome-climate).
+Referência LAB de 2026-12-14. Integrações independentes: [Lighting V1.1.3](https://github.com/techathome21/techathome-lighting), [Covers V1.0.1](https://github.com/techathome21/techathome-covers) e [Climate V1.0.1](https://github.com/techathome21/techathome-climate).
 
 ## Português
 
@@ -53,11 +53,11 @@ IDs e paths são ilustrativos; selecione os valores reais no editor. Apartamento
 
 Fornece contadores globais, interior/exterior, por área e por piso. Uma entrada do Home Card pode usar o âmbito global, um piso ou várias áreas distintas. Não combine global ou piso com outros âmbitos. Múltiplas áreas são somadas com proteção contra duplicação. A iluminação ativa usa âmbar e pode destacar o cartão de navegação.
 
-### Covers V1.0.0
+### Covers V1.0.1
 
 Fornece contadores globais, por área e por piso, abertura, movimento, indisponibilidade e posição conhecida. O Home Card apresenta azul para abertura, setas e quantidades de movimento, laranja para erros e oculta indicadores quando o total é zero. Dados incompletos não são tratados como zero. Covers não possui um âmbito exterior nativo. Use global, um piso ou várias áreas distintas, sem misturar global/piso com outros âmbitos.
 
-### Climate V1.0.0
+### Climate V1.0.1
 
 Descobre sistemas automaticamente através de `system_id`; a apresentação é por sistema, nunca por divisão. Nome, ícone, ordem e `show_active_count` vêm da integração. O cartão utiliza o estado e `tone` agregados, permite um Navigation Path por `system_id`, oculta sistemas vazios sem erro e mostra conflitos ou etiquetas em falta. Não infere atividade térmica e não envia comandos HVAC.
 
@@ -92,11 +92,11 @@ The YAML example in the Portuguese section is equally applicable in English; all
 
 Provides global, indoor/outdoor, per-area, and per-floor counters. One Home Card entry may use global, one floor, or multiple distinct areas. Do not combine global or floor with other scopes. Multiple areas are added with duplicate protection. Active lighting uses amber and can highlight a navigation card.
 
-### Covers V1.0.0
+### Covers V1.0.1
 
 Provides global, area, and floor counts plus open, movement, availability, and known-position information. Home Card uses blue for open covers, arrows and counts for movement, orange for errors, and hides indicators when total is zero. Incomplete data is not treated as zero. Covers has no native outdoor scope. Use global, one floor, or multiple distinct areas without combining global/floor with other scopes.
 
-### Climate V1.0.0
+### Climate V1.0.1
 
 Discovers systems automatically by `system_id`; presentation is per system, never per room. Name, icon, order, and `show_active_count` come from the integration. The card uses aggregate status and `tone`, supports a Navigation Path per `system_id`, hides empty systems without errors, and shows conflicts or missing labels. It does not infer thermal activity or send HVAC commands.
 

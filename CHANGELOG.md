@@ -8,6 +8,7 @@
 - Sistemas vazios sem erro são ocultados; diagnósticos permanecem visíveis. O modo automático substitui a apresentação manual sem apagar a configuração anterior.
 - 14 testes JavaScript sintéticos e sintaxe reportados como aprovados; instalação e reconhecimento automático de novo climate aceites no LAB.
 - Documentação bilingue consolidada. O JavaScript funcional permanece inalterado nesta consolidação.
+- Referências documentais atualizadas para Covers V1.0.1 e Climate V1.0.1 após validação HACS/Hassfest; JavaScript inalterado.
 
 ### 0.2.3 — LAB
 
@@ -68,6 +69,7 @@
 - Empty systems without errors are hidden while diagnostics remain visible. Automatic mode replaces manual presentation without deleting previous configuration.
 - 14 synthetic JavaScript tests and syntax checks were reported as passed; installation and automatic discovery of a new climate entity were accepted in the LAB.
 - Bilingual documentation consolidated. Functional JavaScript remains unchanged by this consolidation.
+- Documentation references updated to Covers V1.0.1 and Climate V1.0.1 after HACS/Hassfest validation; JavaScript unchanged.
 
 ### 0.2.3 — LAB
 
