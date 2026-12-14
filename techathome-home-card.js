@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.1.9 — LAB prototype */
+/* Tech@Home Home Card 0.2.0 — LAB prototype */
 
-const VERSION = '0.1.9';
+const VERSION = '0.2.0';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -21,7 +21,7 @@ const fields = [
   ['interior_count', 'Iluminação interior', 'entity'],
   ['exterior_count', 'Iluminação exterior', 'entity'],
   ['cover_count', 'Estores abertos', 'entity'],
-  ['climate', 'Climatização', 'entity'],
+  ['climate', 'Climatização (configuração anterior)', 'entity'],
   ['alarm', 'Alarme', 'entity'],
   ['history_hours', 'Horas de histórico', 'number']
 ];
@@ -34,6 +34,14 @@ const areaFields = [
   ['lighting', 'Grupo iluminação', 'entity'],
   ['light_count', 'Contador luzes', 'entity'],
   ['cover_count', 'Contador estores', 'entity']
+];
+
+const climateFields = [
+  ['name', 'Designação', 'text'],
+  ['icon', 'Ícone', 'icon'],
+  ['entities', 'Entidades de climatização', 'climate_entities'],
+  ['navigation_path', 'Navigation path (opcional)', 'navigation'],
+  ['show_active_count', 'Mostrar número de zonas ativas', 'boolean']
 ];
 
 const accessFields = [
@@ -140,6 +148,50 @@ function lightingScopes(states) {
         a.area_id === a.scope.slice(5)) scopes.set(a.scope, a.area_name || a.area_id);
   }
   return scopes;
+}
+
+function climateSystems(c) {
+  return Array.isArray(c.climates) ? c.climates.filter(x => x && typeof x === 'object') :
+    c.climate ? [{name: 'Climatização', icon: 'mdi:thermostat', entities: [c.climate]}] : [];
+}
+
+function climatePresentation(system, states) {
+  const ids = [...new Set((Array.isArray(system.entities) ? system.entities : [])
+    .filter(x => typeof x === 'string' && x.startsWith('climate.')))];
+  const modes = new Set(), actions = new Set();
+  let active = 0, missing = 0, uncertain = 0, waiting = 0, off = 0;
+  const activeActions = {heating: ['A aquecer','heat'], cooling: ['A arrefecer','cool'],
+    drying: ['A desumidificar','dry'], fan: ['Ventilação','fan'], defrosting: ['A descongelar','idle'],
+    preheating: ['Pré-aquecimento','heat']};
+  const modeNames = {heat:'Modo aquecimento',cool:'Modo arrefecimento',heat_cool:'Modo automático calor/frio',
+    auto:'Modo automático',dry:'Modo desumidificação',fan_only:'Modo ventilação'};
+  for (const id of ids) {
+    const st = states?.[id], mode = st?.state, action = st?.attributes?.hvac_action;
+    if (!mode || ['unknown','unavailable'].includes(mode)) { missing++; continue; }
+    if (mode === 'off') { off++; continue; }
+    modes.add(mode);
+    if (Object.hasOwn(activeActions, action)) { actions.add(action); active++; }
+    else if (action === 'idle' || action === 'off') waiting++;
+    else uncertain++;
+  }
+  let text, tone;
+  if (!ids.length || missing === ids.length) { text='Indisponível'; tone='error'; }
+  else if (actions.size > 1) { text='Atividade mista (' + [...actions].map(a=>activeActions[a][0]).join(' / ') + ')'; tone='idle'; }
+  else if (actions.size === 1) [text,tone] = activeActions[[...actions][0]];
+  else if (uncertain) {
+    text = modes.size === 1 ? (modeNames[[...modes][0]] || 'Modo desconhecido') : 'Modos mistos';
+    tone = 'idle';
+    if (waiting) text += ' / em espera';
+  } else if (waiting) {
+    text = modes.size === 1 && modes.has('heat') ? 'Aquecimento em espera' :
+      modes.size === 1 && modes.has('cool') ? 'Arrefecimento em espera' : 'Em espera';
+    tone='idle';
+  } else { text='Desligado'; tone='neutral'; }
+  if (system.show_active_count === true && ids.length)
+    text += ' (' + active + '/' + ids.length + (uncertain || missing ? ' confirmadas' : '') + ')';
+  if (missing && missing < ids.length) text += ' · ' + missing + ' indisp.';
+  if (uncertain && actions.size) text += ' · ' + uncertain + ' sem atividade confirmada';
+  return {text,tone,active,total:ids.length,missing,uncertain};
 }
 
 function alarmPresentation(state) {
@@ -464,7 +516,7 @@ class TechAtHomeHomeCard extends HTMLElement {
 
     const weather = s(c.weather);
     const temp = s(c.temperature);
-    const cl = s(c.climate);
+    const climates = climateSystems(c);
     const alarm = s(c.alarm);
     const alarmView = alarmPresentation(alarm?.state ?? 'unavailable');
 
@@ -605,6 +657,23 @@ class TechAtHomeHomeCard extends HTMLElement {
             50% { opacity: .5; }
           }
         }
+
+        .climate-systems { display: grid; gap: 5px; margin-top: 6px; }
+        .climate-state {
+          display: flex; align-items: center; gap: 6px; min-width: 0;
+          font: inherit; font-size: 12px; line-height: 1.4; text-align: left;
+        }
+        .climate-state span { overflow-wrap: anywhere; }
+        .climate-state ha-icon { --mdc-icon-size: 16px; flex-shrink: 0; color: inherit; }
+        button.climate-state { background: none; border: 0; padding: 4px 0; cursor: pointer; min-height: 28px; }
+        button.climate-state:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+        .climate-neutral { color: var(--th-climate-off, #aaa); }
+        .climate-heat { color: var(--th-climate-heat, #e9b65a); }
+        .climate-cool { color: var(--th-climate-cool, #6ea6d4); }
+        .climate-idle { color: var(--th-climate-idle, #c5b398); }
+        .climate-fan { color: var(--th-climate-fan, #79b99e); }
+        .climate-dry { color: var(--th-climate-dry, #81c8d4); }
+        .climate-error { color: var(--th-climate-error, #ee7777); }
 
         .greeting {
           font-size: clamp(22px, 5vw, 32px);
@@ -846,13 +915,13 @@ class TechAtHomeHomeCard extends HTMLElement {
 
           <div>
 
-            ${c.temperature || c.climate || summaries.length
+            ${c.temperature || climates.length || summaries.length
               ? `
                 <div class="title">CONFORTO</div>
 
                 <div class="surface">
 
-                  ${c.temperature || c.climate
+                  ${c.temperature
                     ? `
                       <div class="row">
 
@@ -872,16 +941,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                             : ''
                           }
 
-                          ${c.climate
-                            ? `
-                              <div class="muted">
-                                ${esc(label(
-                                  cl?.attributes?.hvac_action || cl?.state
-                                ))}
-                              </div>
-                            `
-                            : ''
-                          }
+
 
                         </div>
 
@@ -895,9 +955,21 @@ class TechAtHomeHomeCard extends HTMLElement {
                     : ''
                   }
 
+                  ${climates.length ? `
+                    <div class="climate-systems">
+                      ${climates.map((system,i) => {
+                        const view = climatePresentation(system, this._hass?.states);
+                        const body = `${icon(system.icon || 'mdi:thermostat')}<span>${esc(system.name || 'Climatização')} · ${esc(view.text)}</span>`;
+                        return pathOK(areaPath(system))
+                          ? `<button type="button" class="climate-state climate-${view.tone}" data-key="climate${i}" data-climate="${i}">${body}</button>`
+                          : `<div class="climate-state climate-${view.tone}">${body}</div>`;
+                      }).join('')}
+                    </div>
+                  ` : ''}
+
                   ${summaries.length
                     ? `
-                      <div class="summary ${c.temperature || c.climate ? 'divided' : ''}">
+                      <div class="summary ${c.temperature || climates.length ? 'divided' : ''}">
 
                         ${summaries.map(([k, n, i]) => `
                           <div>
@@ -1038,6 +1110,10 @@ class TechAtHomeHomeCard extends HTMLElement {
 
     `;
 
+    this.shadowRoot.querySelectorAll('[data-climate]').forEach(b => {
+      b.onclick = () => this._nav(areaPath(climates[Number(b.dataset.climate)]));
+    });
+
     this.shadowRoot
       .querySelectorAll('[data-area]')
       .forEach(b => {
@@ -1120,6 +1196,11 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
   set hass(h) {
 
     this._hass = h;
+    const climateSignature = JSON.stringify(Object.entries(h?.states || {}).filter(([id])=>id.startsWith('climate.')).map(([id,st])=>[id,st.attributes?.friendly_name]));
+    if (climateSignature !== this._climateSignature) {
+      this._climateSignature = climateSignature;
+      this.shadowRoot.querySelectorAll('[data-climate-entities]').forEach(p=>p.refreshEntities?.());
+    }
     const signature = JSON.stringify([...lightingScopes(h?.states)]);
     if (signature !== this._lightingScopeSignature) {
       this._lightingScopeSignature = signature;
@@ -1223,6 +1304,29 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
         input.checked = value === true;
         input.setAttribute('aria-label', label);
         input.addEventListener('change', () => change(key, input.checked));
+      } else if (type === 'climate_entities') {
+        input = document.createElement('div');
+        input.className = 'lighting-scopes';
+        let selected = Array.isArray(value) ? [...new Set(value)] : [];
+        const draw = () => {
+          input.replaceChildren();
+          const ids = new Set([...Object.keys(this._hass?.states || {}).filter(id=>id.startsWith('climate.')), ...selected]);
+          for (const id of [...ids].sort()) {
+            const row = document.createElement('label');
+            const check = document.createElement('input');
+            check.type = 'checkbox';
+            check.checked = selected.includes(id);
+            check.addEventListener('change', () => {
+              selected = check.checked ? [...new Set([...selected,id])] : selected.filter(x=>x!==id);
+              change(key, [...selected]);
+            });
+            row.append(check, document.createTextNode((this._hass?.states?.[id]?.attributes?.friendly_name || id) + ' (' + id + ')'));
+            input.append(row);
+          }
+        };
+        input.dataset.climateEntities = 'true';
+        input.refreshEntities = draw;
+        draw();
       } else if (type === 'lighting_scopes') {
         input = document.createElement('div');
         input.className = 'lighting-scopes';
@@ -1330,6 +1434,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
     fields.forEach(f => {
 
+      if (f[0] === 'climate' && Array.isArray(this._config.climates)) return;
       addField(form, f, this._config, (k, v) => {
 
         this._config = {
@@ -1346,7 +1451,8 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
     for (const [key, title, defs] of [
 
       ['areas', 'Áreas de navegação', areaFields],
-      ['accesses', 'Acessos', accessFields]
+      ['accesses', 'Acessos', accessFields],
+      ['climates', 'Sistemas de climatização', climateFields]
 
     ]) {
 
@@ -1357,7 +1463,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
       section.append(legend);
 
-      const list = Array.isArray(this._config[key])
+      const list = key === 'climates' ? climateSystems(this._config) : Array.isArray(this._config[key])
         ? this._config[key]
         : [];
 
@@ -1369,7 +1475,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
           addField(block, f, obj, (k, v) => {
 
-            const next = [...this._config[key]];
+            const next = [...(key === 'climates' ? climateSystems(this._config) : this._config[key])];
 
             next[i] = {
               ...next[i],
@@ -1396,7 +1502,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
           this._config = {
             ...this._config,
-            [key]: this._config[key].filter(
+            [key]: (key === 'climates' ? climateSystems(this._config) : this._config[key]).filter(
               (_, j) => j !== i
             )
           };
