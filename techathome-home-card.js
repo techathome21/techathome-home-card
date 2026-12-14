@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.2.3 — LAB prototype */
+/* Tech@Home Home Card 0.2.4 — LAB prototype */
 
-const VERSION = '0.2.3';
+const VERSION = '0.2.4';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -17,6 +17,7 @@ const fields = [
   ['title', 'Nome da marca', 'text'],
   ['weather', 'Meteorologia', 'entity'],
   ['temperature', 'Temperatura interior', 'entity'],
+  ['climate_auto', 'Tech@Home Climate — sistemas automáticos', 'boolean'],
   ['lighting_auto', 'Tech@Home Lighting — contadores automáticos', 'boolean'],
   ['interior_count', 'Iluminação interior', 'entity'],
   ['exterior_count', 'Iluminação exterior', 'entity'],
@@ -220,6 +221,44 @@ function aggregateCovers(states, scopes) {
 function climateSystems(c) {
   return Array.isArray(c.climates) ? c.climates.filter(x => x && typeof x === 'object') :
     c.climate ? [{name: 'Climatização', icon: 'mdi:thermostat', entities: [c.climate]}] : [];
+}
+
+function nativeClimateSystems(states, paths = {}) {
+  const groups = new Map();
+  for (const [id, st] of Object.entries(states || {})) {
+    if (!id.startsWith('sensor.techathome_climate_')) continue;
+    const a = st.attributes || {}, sid = a.system_id;
+    if (typeof sid !== 'string' || !sid || a.scope !== 'system:' + sid) continue;
+    const metric = ['status','total','active','unavailable','unknown_action'].find(k => id.endsWith('_' + k) || new RegExp('_' + k + '_[0-9]+$').test(id));
+    if (!metric) continue;
+    if (!groups.has(sid)) groups.set(sid, {});
+    const g = groups.get(sid);
+    g[metric] = Object.prototype.hasOwnProperty.call(g,metric) ? null : st;
+  }
+  const systems = [];
+  for (const [sid,g] of groups) {
+    const st = g.status;
+    const a = st?.attributes || g.total?.attributes || g.active?.attributes || {};
+    const total = lightingNumber(g.total), active = lightingNumber(g.active);
+    const unavailable = lightingNumber(g.unavailable), unknown = lightingNumber(g.unknown_action);
+    const fault = a.label_missing === true || (Array.isArray(a.conflicts) && a.conflicts.length > 0);
+    const validStatus = st && typeof st.state === 'string' && st.state.trim() && !['unknown','unavailable'].includes(st.state);
+    const validCounts = [total,active,unavailable,unknown].every(n=>n!==null) && active+unavailable+unknown<=total;
+    if (total===0 && validCounts && validStatus && !fault && st.state==='Sem zonas') continue;
+    let text = validStatus ? st.state : 'Indisponível';
+    let tone = validStatus && ['neutral','heat','cool','idle','fan','dry','error'].includes(a.tone) ? a.tone : 'error';
+    if (a.show_active_count === true && total>0 && active!==null && active<=total)
+      text += ' ('+active+'/'+total+(!validCounts || unavailable>0 || unknown>0?' confirmadas':'')+')';
+    if (!validCounts && validStatus) {text+=' · dados incompletos';tone='error';}
+    if (fault) tone='error';
+    systems.push({system_id:sid,name:a.system_name||'Climatização',icon:a.icon||'mdi:thermostat',
+      order:Number.isFinite(a.order)?a.order:999,navigation_path:paths?.[sid]||'',nativeView:{text,tone}});
+  }
+  return systems.sort((a,b)=>a.order-b.order || a.name.localeCompare(b.name) || a.system_id.localeCompare(b.system_id));
+}
+
+function displayedClimateSystems(c,states) {
+  return c.climate_auto===true ? nativeClimateSystems(states,c.climate_paths) : climateSystems(c);
 }
 
 function normalizeClimateConfig(config) {
@@ -591,7 +630,7 @@ class TechAtHomeHomeCard extends HTMLElement {
 
     const weather = s(c.weather);
     const temp = s(c.temperature);
-    const climates = climateSystems(c);
+    const climates = displayedClimateSystems(c, this._hass?.states);
     const alarm = s(c.alarm);
     const alarmView = alarmPresentation(alarm?.state ?? 'unavailable');
 
@@ -1044,7 +1083,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                   ${climates.length ? `
                     <div class="climate-systems">
                       ${climates.map((system,i) => {
-                        const view = climatePresentation(system, this._hass?.states);
+                        const view = system.nativeView || climatePresentation(system, this._hass?.states);
                         const body = `${icon(system.icon || 'mdi:thermostat')}<span>${esc(system.name || 'Climatização')} · ${esc(view.text)}</span>`;
                         return pathOK(areaPath(system))
                           ? `<button type="button" class="climate-state climate-${view.tone}" data-key="climate${i}" data-climate="${i}">${body}</button>`
@@ -1289,6 +1328,11 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
     if (climateSignature !== this._climateSignature) {
       this._climateSignature = climateSignature;
       this.shadowRoot.querySelectorAll('[data-climate-entities]').forEach(p=>p.refreshEntities?.());
+    }
+    const nativeSignature = JSON.stringify(Object.entries(h?.states || {}).filter(([id,st])=>id.startsWith('sensor.techathome_climate_') && st.attributes?.system_id).map(([id,st])=>[id,st.attributes.system_id,st.attributes.system_name,st.attributes.order]));
+    if (nativeSignature !== this._nativeClimateSignature) {
+      this._nativeClimateSignature = nativeSignature;
+      this.shadowRoot.querySelector('[data-native-climate-paths]')?.refreshSystems?.();
     }
     const coverSignature = JSON.stringify([...coverScopes(h?.states)]);
     if (coverSignature !== this._coverScopeSignature) {
@@ -1538,10 +1582,47 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
         };
 
         this._emit();
+        if (k === 'climate_auto') this._render();
 
       });
 
     });
+
+    if (this._config.climate_auto === true) {
+      const section = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      legend.textContent = 'Tech@Home Climate — navegação por sistema';
+      section.append(legend);
+      const panel = document.createElement('div');
+      panel.dataset.nativeClimatePaths = 'true';
+      section.append(panel);
+      panel.refreshSystems = () => {
+        panel.replaceChildren();
+        const known = new Map();
+        for (const [id,st] of Object.entries(this._hass?.states || {})) {
+          const a=st.attributes || {};
+          if (id.startsWith('sensor.techathome_climate_') && typeof a.system_id === 'string' &&
+              a.scope === 'system:' + a.system_id) known.set(a.system_id,a.system_name || a.system_id);
+        }
+        const paths = this._config.climate_paths || {};
+        for (const sid of Object.keys(paths)) if (!known.has(sid)) known.set(sid,sid+' (indisponível)');
+        const hint = document.createElement('small');
+        hint.textContent = 'Opcional: define a página de cada sistema. Nome, ícone, ordem e contagem são geridos na integração.';
+        panel.append(hint);
+        if (!known.size) {
+          const msg = document.createElement('div'); msg.textContent = 'Nenhum sistema descoberto.'; panel.append(msg);
+        }
+        for (const [sid,name] of known) {
+          addField(panel,['navigation_path',name,'navigation'],{navigation_path:paths[sid] || ''},(_,value)=>{
+            const next = {...(this._config.climate_paths || {})};
+            if (value) next[sid]=value; else delete next[sid];
+            this._config={...this._config,climate_paths:next}; this._emit();
+          });
+        }
+      };
+      panel.refreshSystems();
+      form.append(section);
+    }
 
     for (const [key, title, defs] of [
 
@@ -1551,6 +1632,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
     ]) {
 
+      if (key === 'climates' && this._config.climate_auto === true) continue;
       const section = document.createElement('fieldset');
 
       const legend = document.createElement('legend');
