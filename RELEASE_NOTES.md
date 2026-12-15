@@ -1,3 +1,3 @@
-# 1.0.0-rc.4
+# 1.0.0-rc.5
 
-Distribution release candidate based on the integrator-accepted `1.0.0-rc.3` functional source. Runtime differences are limited to version and production-facing description. Stable promotion waits for a distribution license, public HACS-compatible visibility, green CI, real HACS install/rollback and browser validation.
+Final qualification candidate based on the integrator-accepted `1.0.0-rc.3` functional source. Adds the owner-approved MIT licence and public HACS distribution metadata. Stable promotion still waits for real HACS install/rollback and device validation.

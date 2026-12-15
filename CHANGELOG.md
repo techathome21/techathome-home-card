@@ -1,5 +1,11 @@
 # Changelog
 
+### 1.0.0-rc.5 — final qualification (2026-12-15)
+
+- Adopted the owner-approved MIT licence and public repository distribution.
+- Added browser regression qualification and renewed HACS validation.
+- Stable promotion remains conditioned on real HACS install/rollback and device validation.
+
 ### 1.0.0-rc.4 — distribution candidate (2026-12-15)
 
 - Functional baseline remains RC.3; runtime changes are limited to version and production-facing description.
