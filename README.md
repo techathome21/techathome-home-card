@@ -1,5 +1,7 @@
 # Tech@Home Home Card
 
+![Tech@Home](assets/logo.png)
+
 **Release candidate / Candidato a release:** `1.0.0-rc.4`
 
 Visão geral Quiet Luxury da casa, com descoberta nativa e configuração mínima. The card aggregates weather, outdoor temperature, lighting, covers, climate and alarm information while preserving legacy manual configuration.
