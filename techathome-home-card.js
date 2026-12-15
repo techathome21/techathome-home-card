@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 0.2.5 — Smart Configuration Editor — LAB */
+/* Tech@Home Home Card 1.0.0-rc.1 — Production candidate — LAB */
 
-const VERSION = '0.2.5';
+const VERSION = '1.0.0-rc.1';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -333,6 +333,28 @@ function alarmPresentation(state) {
     case 'unavailable': return { text: 'Indisponível', tone: 'error', icon: 'mdi:shield-alert-outline' };
     default: return { text: 'Estado desconhecido', tone: 'pending', icon: 'mdi:shield-question-outline' };
   }
+}
+
+function weatherIcon(state) {
+  const icons = {
+    sunny:'mdi:weather-sunny', 'clear-night':'mdi:weather-night',
+    cloudy:'mdi:weather-cloudy', partlycloudy:'mdi:weather-partly-cloudy',
+    rainy:'mdi:weather-rainy', pouring:'mdi:weather-pouring',
+    fog:'mdi:weather-fog', hail:'mdi:weather-hail',
+    lightning:'mdi:weather-lightning', 'lightning-rainy':'mdi:weather-lightning-rainy',
+    snowy:'mdi:weather-snowy', 'snowy-rainy':'mdi:weather-snowy-rainy',
+    windy:'mdi:weather-windy', 'windy-variant':'mdi:weather-windy-variant',
+    exceptional:'mdi:alert-circle-outline'
+  };
+  return Object.hasOwn(icons,state) ? icons[state] : 'mdi:weather-cloudy-alert';
+}
+
+function outdoorTemperature(weather) {
+  if (!weather || ['unknown','unavailable'].includes(weather.state)) return '—';
+  const n=weather.attributes?.temperature;
+  if (typeof n!=='number' || !Number.isFinite(n)) return '—';
+  return n.toLocaleString('pt-PT',{minimumFractionDigits:1,maximumFractionDigits:1})+
+    (weather.attributes?.temperature_unit || '°');
 }
 
 function icon(name) {
@@ -847,6 +869,17 @@ class TechAtHomeHomeCard extends HTMLElement {
           font-size: 30px;
         }
 
+        .weather-block { text-align: right; min-width: 0; flex-shrink: 0; max-width: 48%; }
+        .weather-reading { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
+        .weather-icon { display: inline-flex; color: var(--th-weather-neutral, #c5b398); flex-shrink: 0; }
+        .weather-icon ha-icon { --mdc-icon-size: clamp(26px, 7vw, 38px); }
+        .weather-sunny, .weather-partlycloudy { color: var(--th-weather-sun, #e9b65a); }
+        .weather-clear-night { color: var(--th-weather-night, #a5b6d7); }
+        .weather-rainy, .weather-pouring, .weather-lightning-rainy, .weather-snowy-rainy { color: var(--th-weather-rain, #80acd0); }
+        .weather-unknown, .weather-unavailable { color: #aaa; }
+        .weather-temp { font-size: clamp(20px, 6vw, 30px); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .weather-caption { overflow-wrap: anywhere; line-height: 1.35; }
+
         .chart {
           width: 45%;
           max-width: 220px;
@@ -1034,11 +1067,12 @@ class TechAtHomeHomeCard extends HTMLElement {
 
           ${c.weather
             ? `
-              <div>
-                <div class="temp">
-                  ${esc(weather?.attributes?.temperature ?? '—')}°
+              <div class="weather-block">
+                <div class="weather-reading">
+                  <span class="weather-icon weather-${esc(weather?.state || 'unknown')}">${icon(weatherIcon(weather?.state))}</span>
+                  <span class="weather-temp">${esc(outdoorTemperature(weather))}</span>
                 </div>
-                <div class="muted">
+                <div class="muted weather-caption">
                   Exterior · ${esc(weatherLabel(weather?.state))}
                 </div>
               </div>
