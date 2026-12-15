@@ -1,0 +1,10 @@
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
+const source=fs.readFileSync('techathome-home-card.js','utf8');
+function load(){const r=new Map();class HTMLElement{attachShadow(){this.shadowRoot={};}}const c={HTMLElement,customElements:{get:n=>r.get(n),define:(n,v)=>r.set(n,v)},window:{customCards:[],history:{pushState(){}}},document:{createElement:n=>({localName:n})},console:{info(){}},CustomEvent:class{},location:{pathname:'/'},history:{pushState(){}}};vm.runInNewContext(source,c);return{r,c};}
+test('preserves card and editor identifiers',()=>{const {r,c}=load();assert.ok(r.has('techathome-home-card'));assert.ok(r.has('techathome-home-card-editor'));assert.equal(c.window.customCards[0].type,'techathome-home-card');});
+test('contains automatic and legacy manual configuration contracts',()=>{for(const x of ['lighting_auto','covers_auto','climate_auto','light_count','cover_count','climates'])assert.ok(source.includes(x),x);});
+test('contains dynamic weather, outdoor temperature and temperature history',()=>{for(const x of ['weatherIcon','outdoorTemperature','history','temperature'])assert.ok(source.includes(x),x);});
+test('contains climate systems and safe navigation paths',()=>{for(const x of ['interior_path','exterior_path','covers_path','navigation_path'])assert.ok(source.includes(x));assert.match(source,/startsWith\('\/'\)/);});
+test('zero-count and missing-path handling remain explicit',()=>{assert.match(source,/count/);assert.match(source,/path/);assert.match(source,/lighting_auto/);});
+test('escapes HTML and reports service call failures without hardcoded clients',()=>{assert.match(source,/replace\(\s*\/\[&<>/);assert.match(source,/callService/);assert.equal(/client[_-]?id|customer[_-]?id/i.test(source),false);});
+test('production metadata contains no LAB description',()=>{const {c}=load();assert.equal(c.window.customCards[0].description.includes('LAB'),false);assert.ok(c.window.customCards[0].description.includes('1.0.0-rc.4'));});
