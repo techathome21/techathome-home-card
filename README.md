@@ -2,7 +2,7 @@
 
 Premium responsive Home Assistant dashboard by Tech@Home — Quiet Luxury UI.
 
-**Version:** 0.2.4 · **Status:** LAB reference accepted on 2026-12-14; not a stable release.
+**Version:** 1.0.0-rc.3 · **Status:** LAB accepted 2026-12-15; production preparation, not stable.
 
 ## Português
 
@@ -15,11 +15,11 @@ Quiet Luxury V8 — Universal Layout privilegia uma página inicial simples, sem
 ### Instalação LAB
 
 1. Copie `techathome-home-card.js` desta branch para `/config/www/techathome/`.
-2. Registe `/local/techathome/techathome-home-card.js?v=0.2.4` como recurso JavaScript do tipo módulo.
+2. Registe `/local/techathome/techathome-home-card.js?v=1.0.0-rc.3` como recurso JavaScript do tipo módulo.
 3. Crie uma vista `panel` independente e adicione `type: custom:techathome-home-card`.
 4. Configure o cartão no editor visual ou em YAML.
 
-O Home Card V0.2.4 não é uma release HACS e não deve ser promovido a stable nesta fase. Antes de atualizar, guarde o JavaScript e YAML atuais. Para rollback, restaure ambos e o cache-buster anterior.
+A RC.3 ainda não é uma release HACS; consultar os critérios de produção. Antes de atualizar, guarde o JavaScript e YAML atuais. Para rollback, restaure ambos e o cache-buster anterior.
 
 ### Integrações nativas opcionais
 
@@ -45,6 +45,8 @@ Layout universal para smartphones e tablets, com navegação nativa do Home Assi
 
 ### Documentação
 
+- [RC.3 — validação e preparação de produção / readiness](docs/RELEASE_READINESS_RC3.md)
+
 - [Especificação funcional](docs/PRODUCT_SPECIFICATION.md)
 - [Design system](docs/DESIGN_SYSTEM.md)
 - [Arquitetura](docs/ARCHITECTURE.md)
@@ -66,11 +68,11 @@ Quiet Luxury V8 — Universal Layout provides a simple photo-free home page with
 ### LAB installation
 
 1. Copy `techathome-home-card.js` from this branch to `/config/www/techathome/`.
-2. Register `/local/techathome/techathome-home-card.js?v=0.2.4` as a JavaScript module resource.
+2. Register `/local/techathome/techathome-home-card.js?v=1.0.0-rc.3` as a JavaScript module resource.
 3. Create a dedicated `panel` view and add `type: custom:techathome-home-card`.
 4. Configure the card through the visual editor or YAML.
 
-Home Card V0.2.4 is not a HACS release and must not be promoted to stable at this stage. Before updating, save the current JavaScript and YAML. To roll back, restore both and the previous cache-buster.
+RC.3 is not a HACS release yet; see production gates. Before updating, save the current JavaScript and YAML. To roll back, restore both and the previous cache-buster.
 
 ### Optional native integrations
 
