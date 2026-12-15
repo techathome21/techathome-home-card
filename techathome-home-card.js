@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 1.0.0-rc.2 — Production candidate — LAB */
+/* Tech@Home Home Card 1.0.0-rc.2.1 — Production candidate — LAB */
 
-const VERSION = '1.0.0-rc.2';
+const VERSION = '1.0.0-rc.2.1';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -837,7 +837,7 @@ class TechAtHomeHomeCard extends HTMLElement {
           color: var(--gold);
           font-size: 11px;
           letter-spacing: 2px;
-          margin: 0 0 8px;
+          margin: 0 0 12px;
         }
 
         .temp {
@@ -894,7 +894,7 @@ class TechAtHomeHomeCard extends HTMLElement {
         .grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 9px;
+          gap: 13px;
         }
 
         .grid:has(> .area:only-child) {
@@ -980,8 +980,11 @@ class TechAtHomeHomeCard extends HTMLElement {
 
         .main {
           display: grid;
-          gap: 12px;
+          margin-top: 12px;
+          gap: 28px;
         }
+
+        .access-section { margin-top: 30px; }
 
         @media (min-width: 740px) and (orientation: landscape) {
 
@@ -1002,6 +1005,11 @@ class TechAtHomeHomeCard extends HTMLElement {
             gap: 9px;
             padding: 12px;
           }
+
+          .main { margin-top: 4px; gap: 16px; }
+          .title { margin-bottom: 8px; }
+          .grid { gap: 9px; }
+          .access-section { margin-top: 18px; }
 
           .surface,
           .area {
@@ -1137,7 +1145,7 @@ class TechAtHomeHomeCard extends HTMLElement {
 
             ${access.length
               ? `
-                <section style="margin-top:14px">
+                <section class="access-section">
 
                   <div class="title">ACESSOS</div>
 
