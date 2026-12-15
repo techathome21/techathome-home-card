@@ -1,5 +1,10 @@
 # Changelog
 
+### 1.0.0 — stable (2026-12-15)
+
+- Integrator confirmed real HACS install, update, rollback and device validation.
+- Promoted the qualified RC.5 runtime without additional functional changes.
+
 ### 1.0.0-rc.5 — final qualification (2026-12-15)
 
 - Adopted the owner-approved MIT licence and public repository distribution.

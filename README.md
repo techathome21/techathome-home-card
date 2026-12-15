@@ -2,7 +2,7 @@
 
 ![Tech@Home](assets/logo.png)
 
-**Release candidate / Candidato a release:** `1.0.0-rc.5`
+**Stable release / Release estável:** `1.0.0`
 
 Visão geral Quiet Luxury da casa, com descoberta nativa e configuração mínima. The card aggregates weather, outdoor temperature, lighting, covers, climate and alarm information while preserving legacy manual configuration.
 
@@ -55,7 +55,7 @@ Guardar o JS e YAML atuais. Para rollback, selecionar uma release anterior no HA
 
 ## Limitações conhecidas / Known limitations
 
-- Browser/Playwright, matriz de dispositivos e HACS real ainda pendentes.
+- Instalação HACS, rollback, browser e dispositivos reais validados pelo integrador em 2026-12-15.
 - Geração automática de dashboards fora do âmbito.
 
 Related: [Room Card](https://github.com/techathome21/techathome-room-card), [Lighting](https://github.com/techathome21/techathome-lighting), [Covers](https://github.com/techathome21/techathome-covers), [Climate](https://github.com/techathome21/techathome-climate).

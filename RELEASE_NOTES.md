@@ -1,3 +1,3 @@
-# 1.0.0-rc.5
+# 1.0.0
 
-Final qualification candidate based on the integrator-accepted `1.0.0-rc.3` functional source. Adds the owner-approved MIT licence and public HACS distribution metadata. Stable promotion still waits for real HACS install/rollback and device validation.
+First stable release, promoted from RC.5 after the integrator confirmed real HACS installation, update, rollback and device validation. MIT licensed and distributed through the public HACS-compatible repository.

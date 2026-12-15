@@ -7,4 +7,4 @@ test('contains dynamic weather, outdoor temperature and temperature history',()=
 test('contains climate systems and safe navigation paths',()=>{for(const x of ['interior_path','exterior_path','covers_path','navigation_path'])assert.ok(source.includes(x));assert.match(source,/startsWith\('\/'\)/);});
 test('zero-count and missing-path handling remain explicit',()=>{assert.match(source,/count/);assert.match(source,/path/);assert.match(source,/lighting_auto/);});
 test('escapes HTML and reports service call failures without hardcoded clients',()=>{assert.match(source,/replace\(\s*\/\[&<>/);assert.match(source,/callService/);assert.equal(/client[_-]?id|customer[_-]?id/i.test(source),false);});
-test('production metadata contains no LAB description',()=>{const {c}=load();assert.equal(c.window.customCards[0].description.includes('LAB'),false);assert.ok(c.window.customCards[0].description.includes('1.0.0-rc.5'));});
+test('production metadata contains no LAB description',()=>{const {c}=load();assert.equal(c.window.customCards[0].description.includes('LAB'),false);assert.ok(c.window.customCards[0].description.includes('1.0.0'));});

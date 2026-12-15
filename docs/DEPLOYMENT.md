@@ -30,7 +30,7 @@ Não existe `hacs.json`, workflow de release nem licença definida para distribu
 
 ## English
 
-The repository is public and MIT-licensed for HACS distribution. A real LAB installation remains pending; never distribute personal tokens.
+The repository is public and MIT-licensed for HACS distribution. The integrator reported the real LAB installation, update and rollback as PASS on 2026-12-15; never distribute personal tokens.
 
 ### LAB installation
 
@@ -54,4 +54,4 @@ Restore the previous JavaScript and resource URL with its former cache-buster. R
 
 ### Distribution limitations
 
-Home Card includes `hacs.json`, validation workflow and MIT licensing. HACS installation and updates remain pending physical LAB confirmation. Do not publish V1.0.0 stable yet.
+Home Card includes `hacs.json`, validation workflow and MIT licensing. The integrator reported HACS installation, update, rollback and device validation as PASS on 2026-12-15.

@@ -9,7 +9,7 @@ Add each URL in HACS as a custom repository, category **Dashboard**:
 - `https://github.com/techathome21/techathome-lighting-view`
 - `https://github.com/techathome21/techathome-covers-view`
 
-Select/show pre-releases and install Home Card `v1.0.0-rc.5`; the other three components use `v1.0.0-rc.2`.
+Install stable `v1.0.0` for all four components. Previous RCs remain available for rollback.
 
 ## Before installation / Antes da instalação
 
@@ -32,10 +32,10 @@ Select/show pre-releases and install Home Card `v1.0.0-rc.5`; the other three co
 
 Open the browser console and confirm:
 
-- `TECH@HOME HOME CARD V1.0.0-rc.5`
-- `TECH@HOME ROOM VIEW V1.0.0-rc.2`
-- `TECH@HOME LIGHTING VIEW V1.0.0-rc.2`
-- `TECH@HOME COVERS VIEW V1.0.0-rc.2`
+- `TECH@HOME HOME CARD V1.0.0`
+- `TECH@HOME ROOM VIEW V1.0.0`
+- `TECH@HOME LIGHTING VIEW V1.0.0`
+- `TECH@HOME COVERS VIEW V1.0.0`
 
 Validate rendering, visual editors, navigation, state updates and a non-administrator account. Run the Covers STOP01–STOP11 checklist separately. Record HA, frontend, HACS, browser/device and installed release versions.
 
@@ -45,6 +45,6 @@ Validate rendering, visual editors, navigation, state updates and a non-administ
 2. Hard-refresh and verify the previous console version and existing YAML behavior.
 3. If HACS rollback fails, restore the backed-up JS file and original resource URL/cache-buster.
 4. Restore any disabled manual resource only after removing its HACS duplicate.
-5. Record the outcome; do not promote stable without a successful install, update and rollback cycle.
+5. Record the outcome. The integrator reported the required install, update and rollback cycle as PASS on 2026-12-15.
 
-This document prepares the procedure; it does not claim that a real HACS installation has been completed.
+The integrator reported this installation, update and rollback procedure as completed successfully on 2026-12-15.
