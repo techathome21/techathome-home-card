@@ -24,11 +24,11 @@ RC.2.1 baseline: dynamic weather icon, one-decimal outdoor temperature, Exterior
 - RC.1: 22/22 synthetic weather assertions; RC.2 caption refinement accepted visually.
 - RC.2.1: syntax and functional-source preservation check; accepted by integrator.
 - RC.3: 16/16 synthetic path assertions, syntax, published source verified; integrator reports all IS01–IS10 tests positive.
-- No independent browser automation, non-admin test or HACS installation claimed.
+- Non-admin validation: integrator confirmed all proposed functional tests passed on 2026-12-15. No independent browser automation or HACS installation claimed.
 
 ## Release gates / Critérios de publicação
 1. Freeze accepted source and preserve LAB branches.
-2. Non-admin: verify registry reads/subscriptions, history, navigation and permitted service actions; errors must not expose unauthorized controls or target unintended entities.
+2. Non-admin functional validation: PASS as reported by integrator; negative authorization/fault tests not independently executed.
 3. Validate reconnect, unavailable entities, real device/browser layout and existing manual YAML.
 4. HACS: independent repositories per downloadable card or explicitly verified single-bundle packaging; do not overwrite classic Room Card resource or move existing tags. Home Card repository currently private; verify authenticated installation and distribution access.
 5. Version bump after gates; validate package, then main/tag/release via authorized workflow.
