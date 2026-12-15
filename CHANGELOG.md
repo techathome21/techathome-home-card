@@ -2,6 +2,12 @@
 
 ## Português
 
+### 1.0.0-rc.3 — LAB (2026-12-15)
+
+- Indicadores interativos e três Navigation Paths opcionais; editor visual; aceitação LAB.
+- RC.2.1: espaçamento responsivo; RC.2: apenas indicação Exterior; RC.1: ícones meteorológicos e temperatura exterior com uma decimal.
+- 0.2.5: editor inteligente, campos manuais ocultos quando substituídos por automáticos.
+
 ### 0.2.4 — LAB (2026-12-14)
 
 - Native Climate: descoberta automática por `system_id`, estado, cor, ordem, ícone, contador opcional de zonas ativas e paths por sistema.
@@ -62,6 +68,12 @@
 - Protótipo configurável com editor visual, estados, histórico, acessos e áreas.
 
 ## English
+
+### 1.0.0-rc.3 — LAB (2026-12-15)
+
+- Interactive summaries and three optional navigation paths, visual editor; LAB accepted.
+- RC.2.1 responsive spacing; RC.2 Exterior caption only; RC.1 dynamic weather icons and one-decimal outdoor temperature.
+- 0.2.5 smart editor hides superseded manual fields.
 
 ### 0.2.4 — LAB (2026-12-14)
 
