@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 1.0.0-rc.2.1 — Production candidate — LAB */
+/* Tech@Home Home Card 1.0.0-rc.3 — Production candidate — LAB */
 
-const VERSION = '1.0.0-rc.2.1';
+const VERSION = '1.0.0-rc.3';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -363,6 +363,18 @@ function icon(name) {
 
 function areaPath(a) {
   return a.navigation_path ?? a.path ?? '';
+}
+
+const summaryNavigationFields = [
+  ['interior_path','Iluminação interior','interior_count'],
+  ['exterior_path','Iluminação exterior','exterior_count'],
+  ['covers_path','Estores','cover_count']
+];
+
+function summaryPath(config,key) {
+  const field=summaryNavigationFields.find(f=>f[2]===key);
+  const p=field?config[field[0]]:'';
+  return pathOK(p)&&!/[\u0000-\u0020\u007f]/.test(p)&&!/^\/(?:%2f|%5c)/i.test(p)?p:'';
 }
 
 function pathOK(p) {
@@ -879,10 +891,29 @@ class TechAtHomeHomeCard extends HTMLElement {
           padding-top: 10px;
         }
 
-        .summary > div {
+        .summary > .summary-item {
           flex: 1;
           min-width: 76px;
         }
+        .summary-link {
+          appearance: none;
+          background: transparent;
+          border: 0;
+          padding: 0;
+          margin: 0;
+          font: inherit;
+          text-align: center;
+          color: inherit;
+          min-height: 44px;
+          border-radius: 8px;
+          cursor: pointer;
+          -webkit-tap-highlight-color: transparent;
+        }
+        .summary-link.cover-neutral { color: #aaa; }
+        .summary-link.cover-open, .summary-link.cover-moving { color: var(--th-cover-open, #6ea6d4); }
+        .summary-link.cover-error { color: var(--th-cover-error, #e9a15a); }
+        .summary-link:hover { background: rgba(160,160,160,.06); }
+        .summary-link:focus-visible { outline: 2px solid #c5b398; outline-offset: 3px; }
 
         .summary strong {
           font-size: 22px;
@@ -927,7 +958,7 @@ class TechAtHomeHomeCard extends HTMLElement {
         .cover-neutral { color: #aaa; }
         .cover-open, .cover-moving { color: var(--th-cover-open, #6ea6d4); }
         .cover-error { color: var(--th-cover-error, #e9a15a); }
-        .summary > div[class^="cover-"] strong,
+        .summary > .summary-item[class*="cover-"] strong,
         .indicator span[class^="cover-"] ha-icon { color: inherit; }
         @media (prefers-reduced-motion: no-preference) {
           .cover-moving ha-icon { animation: th-cover-pulse 1.6s ease-in-out infinite; }
@@ -1125,13 +1156,14 @@ class TechAtHomeHomeCard extends HTMLElement {
                     ? `
                       <div class="summary ${c.temperature || climates.length ? 'divided' : ''}">
 
-                        ${summaries.map(([k, n, i]) => `
-                          <div class="${k === 'cover_count' && readings[k] ? 'cover-' + readings[k].tone : ''}">
-                            ${icon(i)}
-                            <strong>${esc(readings[k]?.text ?? count(s(c[k]), k === 'cover_count' ? 'cover' : 'lighting'))}</strong>
-                            <span class="muted">${n}</span>
-                          </div>
-                        `).join('')}
+                        ${summaries.map(([k,n,i])=>{
+                          const target=summaryPath(c,k);
+                          const tone=k==='cover_count'&&readings[k]?'cover-'+readings[k].tone:'';
+                          const body=icon(i)+'<strong>'+esc(readings[k]?.text??count(s(c[k]),k==='cover_count'?'cover':'lighting'))+'</strong><span class="muted">'+esc(n)+'</span>';
+                          return target
+                            ? '<button type="button" class="summary-item summary-link '+tone+'" data-key="summary-'+k+'" data-summary="'+k+'">'+body+'</button>'
+                            : '<div class="summary-item '+tone+'">'+body+'</div>';
+                        }).join('')}
 
                       </div>
                     `
@@ -1268,6 +1300,10 @@ class TechAtHomeHomeCard extends HTMLElement {
 
     this.shadowRoot.querySelectorAll('[data-climate]').forEach(b => {
       b.onclick = () => this._nav(areaPath(climates[Number(b.dataset.climate)]));
+    });
+
+    this.shadowRoot.querySelectorAll('[data-summary]').forEach(b=>{
+      b.onclick=()=>this._nav(summaryPath(this._config,b.dataset.summary));
     });
 
     this.shadowRoot
@@ -1627,6 +1663,23 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
 
     });
     refreshGeneralVisibility();
+
+    const summarySection=document.createElement('fieldset');
+    const summaryLegend=document.createElement('legend');
+    summaryLegend.textContent='Navegação — indicadores de conforto';
+    summarySection.append(summaryLegend);
+    const summaryHint=document.createElement('small');
+    summaryHint.textContent='Opcional: seleciona a subvista de cada indicador. Sem caminho válido, mantém-se apenas informativo.';
+    summarySection.append(summaryHint);
+    for(const [key,label] of summaryNavigationFields){
+      addField(summarySection,['navigation_path',label,'navigation'],{navigation_path:this._config[key]||''},(_,value)=>{
+        if((this._config[key]||'')===value)return;
+        const next={...this._config};
+        if(value)next[key]=value;else delete next[key];
+        this._config=next;this._emit();
+      });
+    }
+    form.append(summarySection);
 
     if (this._config.climate_auto === true) {
       const section = document.createElement('fieldset');
