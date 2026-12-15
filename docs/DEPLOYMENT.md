@@ -2,7 +2,7 @@
 
 ## Português
 
-O repositório permanece privado durante o desenvolvimento. GitHub/HACS são objetivos futuros de distribuição, não métodos atualmente validados para o Home Card. Antes de publicar, definir licença, visibilidade e um método de acesso compatível com HACS; nunca distribuir tokens pessoais.
+O repositório é público e licenciado sob MIT para distribuição HACS. A instalação real continua por validar no LAB; nunca distribuir tokens pessoais.
 
 ### Instalação LAB
 
@@ -30,7 +30,7 @@ Não existe `hacs.json`, workflow de release nem licença definida para distribu
 
 ## English
 
-The repository remains private during development. GitHub/HACS are future distribution goals, not currently validated Home Card installation methods. Before publication, define licensing, visibility, and a HACS-compatible access method; never distribute personal tokens.
+The repository is public and MIT-licensed for HACS distribution. A real LAB installation remains pending; never distribute personal tokens.
 
 ### LAB installation
 
@@ -54,4 +54,4 @@ Restore the previous JavaScript and resource URL with its former cache-buster. R
 
 ### Distribution limitations
 
-Home Card has no `hacs.json`, release workflow, or defined distribution license. HACS installation and updates remain pending. Do not publish V0.2.4 as a stable release.
+Home Card includes `hacs.json`, validation workflow and MIT licensing. HACS installation and updates remain pending physical LAB confirmation. Do not publish V1.0.0 stable yet.

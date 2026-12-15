@@ -30,7 +30,7 @@ RC.2.1 baseline: dynamic weather icon, one-decimal outdoor temperature, Exterior
 1. Freeze accepted source and preserve LAB branches.
 2. Non-admin functional validation: PASS as reported by integrator; negative authorization/fault tests not independently executed.
 3. Validate reconnect, unavailable entities, real device/browser layout and existing manual YAML.
-4. HACS: independent repositories per downloadable card or explicitly verified single-bundle packaging; do not overwrite classic Room Card resource or move existing tags. Home Card repository currently private; verify authenticated installation and distribution access.
+4. HACS: independent repository with MIT licensing and public access; do not overwrite classic Room Card resources or move existing tags. Verify installation and rollback in the LAB.
 5. Version bump after gates; validate package, then main/tag/release via authorized workflow.
 
 No stable release yet. / Sem release estável.

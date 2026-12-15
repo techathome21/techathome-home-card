@@ -2,7 +2,7 @@
 
 ![Tech@Home](assets/logo.png)
 
-**Release candidate / Candidato a release:** `1.0.0-rc.4`
+**Release candidate / Candidato a release:** `1.0.0-rc.5`
 
 Visão geral Quiet Luxury da casa, com descoberta nativa e configuração mínima. The card aggregates weather, outdoor temperature, lighting, covers, climate and alarm information while preserving legacy manual configuration.
 
@@ -24,7 +24,7 @@ Home Assistant com recursos frontend JavaScript `module`. A fonte RC.3 foi funci
 
 ## Instalação HACS / HACS installation
 
-O repositório está privado e não possui licença de distribuição explícita; HACS exige repositório público. Até estes gates serem resolvidos, usar apenas instalação autorizada/manual. Depois, adicionar `https://github.com/techathome21/techathome-home-card` como repositório personalizado **Dashboard**, instalar uma release e recarregar o frontend.
+Adicionar `https://github.com/techathome21/techathome-home-card` como repositório personalizado **Dashboard**, selecionar a pre-release, instalar e recarregar o frontend. Preservar o YAML existente e remover apenas recursos manuais duplicados depois de confirmar o recurso gerido pelo HACS.
 
 ## Instalação manual / Manual installation
 
@@ -55,8 +55,6 @@ Guardar o JS e YAML atuais. Para rollback, selecionar uma release anterior no HA
 
 ## Limitações conhecidas / Known limitations
 
-- Repositório privado: incompatível com distribuição HACS convencional.
-- Sem licença explícita: validação HACS oficial bloqueada até decisão do proprietário.
 - Browser/Playwright, matriz de dispositivos e HACS real ainda pendentes.
 - Geração automática de dashboards fora do âmbito.
 
@@ -64,4 +62,6 @@ Related: [Room Card](https://github.com/techathome21/techathome-room-card), [Lig
 
 ## Licença / License
 
-Nenhuma licença de distribuição foi definida neste repositório. All rights remain with the copyright holder until an explicit license is added.
+MIT — ver [LICENSE](LICENSE). SPDX-License-Identifier: `MIT`.
+
+LAB procedure: [HACS installation and rollback](docs/HACS_LAB_INSTALLATION.md).
