@@ -1,95 +1,65 @@
 # Tech@Home Home Card
 
-Premium responsive Home Assistant dashboard by Tech@Home — Quiet Luxury UI.
+**Release candidate / Candidato a release:** `1.0.0-rc.4`
 
-**Version:** 1.0.0-rc.3 · **Status:** LAB accepted 2026-12-15; production preparation, not stable.
+Visão geral Quiet Luxury da casa, com descoberta nativa e configuração mínima. The card aggregates weather, outdoor temperature, lighting, covers, climate and alarm information while preserving legacy manual configuration.
 
-## Português
+## Funcionalidades / Features
 
-### Apresentação
+- Contadores automáticos e configuração manual retrocompatível.
+- Meteorologia dinâmica, temperatura exterior e histórico térmico.
+- Resumo de iluminação, estores, climatização e alarme.
+- Indicadores navegáveis com paths opcionais e editor visual.
+- Custom element preservado: `techathome-home-card`.
 
-Custom card para a página principal de smartphones e tablets, complementar ao Tech@Home Room Card. Uma configuração por habitação, um código central e nenhum identificador de cliente hardcoded. Não se destina a NSPanel.
+## Arquitetura / Architecture
 
-Quiet Luxury V8 — Universal Layout privilegia uma página inicial simples, sem fotografias, com estados dinâmicos e navegação rápida. O layout adapta-se à largura e altura; evita scroll quando o conteúdo cabe com legibilidade e segurança e mantém um fallback com scroll quando necessário.
+O cartão consulta estados e registos nativos do Home Assistant; não contém IDs de clientes. As integrações Tech@Home Lighting, Covers, Climate e Alarm continuam independentes. As vistas e Navigation Paths são criados manualmente pelo integrador; esta release não gera dashboards.
 
-### Instalação LAB
+## Pré-requisitos / Prerequisites
 
-1. Copie `techathome-home-card.js` desta branch para `/config/www/techathome/`.
-2. Registe `/local/techathome/techathome-home-card.js?v=1.0.0-rc.3` como recurso JavaScript do tipo módulo.
-3. Crie uma vista `panel` independente e adicione `type: custom:techathome-home-card`.
-4. Configure o cartão no editor visual ou em YAML.
+Home Assistant com recursos frontend JavaScript `module`. A fonte RC.3 foi funcionalmente aceite pelo integrador em LAB em 2026-12-15, incluindo utilização por conta não administradora. Isso não equivale a testes automatizados ou instalação HACS independente.
 
-A RC.3 ainda não é uma release HACS; consultar os critérios de produção. Antes de atualizar, guarde o JavaScript e YAML atuais. Para rollback, restaure ambos e o cache-buster anterior.
+## Instalação HACS / HACS installation
 
-### Integrações nativas opcionais
+O repositório está privado e não possui licença de distribuição explícita; HACS exige repositório público. Até estes gates serem resolvidos, usar apenas instalação autorizada/manual. Depois, adicionar `https://github.com/techathome21/techathome-home-card` como repositório personalizado **Dashboard**, instalar uma release e recarregar o frontend.
 
-O cartão integra Tech@Home Lighting V1.1.3, Covers V1.0.1 e Climate V1.0.1. Ative os mecanismos automáticos disponíveis:
+## Instalação manual / Manual installation
+
+Copiar `techathome-home-card.js` para `/config/www/`, adicionar `/local/techathome-home-card.js` como recurso `module` e limpar o cache.
 
 ```yaml
+type: custom:techathome-home-card
+title: TECH@HOME
 lighting_auto: true
 covers_auto: true
 climate_auto: true
+interior_path: /dashboard-casa/luzes-interior
+exterior_path: /dashboard-casa/luzes-exterior
+covers_path: /dashboard-casa/estores
+grid_options:
+  columns: full
 ```
 
-Estes parâmetros não significam que todas as vistas e toda a navegação sejam geradas automaticamente. O integrador continua a definir o dashboard, subvistas e Navigation Paths. A configuração manual permanece retrocompatível.
+Paths inválidos ou ausentes mantêm o indicador informativo. Configuração manual legada permanece suportada. Usar labels em entidades finais; grupos sobrepostos podem atuar fora do âmbito esperado.
 
-- Lighting: contadores globais, interior/exterior, áreas, pisos e múltiplas áreas.
-- Covers: contadores globais, áreas e pisos; abertura, movimento e indisponibilidades; ocultação sem estores.
-- Climate: descoberta por sistema, nome/ícone/ordem configurados na integração, estado agregado, contador opcional e Navigation Path por sistema; sistemas vazios são ocultados sem erro.
+## Troubleshooting
 
-Consulte [Integrações nativas](docs/NATIVE_INTEGRATIONS.md) para configuração, precedência e estados.
+Se o cartão não surgir, confirmar filename, URL e tipo `module`, consola do browser e cache. Para contadores vazios, confirmar labels/registos e permissões. Para navegação, usar paths internos iniciados por `/`.
 
-### Design e navegação
+## Upgrade e rollback
 
-Layout universal para smartphones e tablets, com navegação nativa do Home Assistant e sem barra inferior própria. Iluminação usa âmbar, estores azul e estados térmicos cores dinâmicas. Alarmes e indisponibilidades têm indicadores explícitos. Superfícies transparentes e `backdrop-filter` criam o efeito de vidro Quiet Luxury, com comportamento responsivo e respeito por movimento reduzido.
+Guardar o JS e YAML atuais. Para rollback, selecionar uma release anterior no HACS ou restaurar o ficheiro anterior e o cache-buster. Não remover o Room Card clássico nem as integrações existentes.
 
-### Documentação
+## Limitações conhecidas / Known limitations
 
-- [RC.3 — validação e preparação de produção / readiness](docs/RELEASE_READINESS_RC3.md)
+- Repositório privado: incompatível com distribuição HACS convencional.
+- Sem licença explícita: validação HACS oficial bloqueada até decisão do proprietário.
+- Browser/Playwright, matriz de dispositivos e HACS real ainda pendentes.
+- Geração automática de dashboards fora do âmbito.
 
-- [Especificação funcional](docs/PRODUCT_SPECIFICATION.md)
-- [Design system](docs/DESIGN_SYSTEM.md)
-- [Arquitetura](docs/ARCHITECTURE.md)
-- [Instalação e rollback](docs/DEPLOYMENT.md)
-- [Plano de testes LAB](docs/LAB_TEST_PLAN.md)
-- [Integrações nativas](docs/NATIVE_INTEGRATIONS.md)
-- [Relatório LAB V0.2.4](docs/LAB_VALIDATION_0.2.4.md)
-- [Roadmap](ROADMAP.md)
-- [Changelog](CHANGELOG.md)
+Related: [Room Card](https://github.com/techathome21/techathome-room-card), [Lighting](https://github.com/techathome21/techathome-lighting), [Covers](https://github.com/techathome21/techathome-covers), [Climate](https://github.com/techathome21/techathome-climate).
 
-## English
+## Licença / License
 
-### Overview
-
-Custom Home page card for smartphones and tablets, complementary to Tech@Home Room Card. It uses one configuration per home, one central codebase, and no hardcoded customer identifiers. It is not intended for NSPanel.
-
-Quiet Luxury V8 — Universal Layout provides a simple photo-free home page with dynamic states and fast navigation. The layout adapts to available width and height, avoids scrolling where content fits safely and legibly, and falls back to scrolling when required.
-
-### LAB installation
-
-1. Copy `techathome-home-card.js` from this branch to `/config/www/techathome/`.
-2. Register `/local/techathome/techathome-home-card.js?v=1.0.0-rc.3` as a JavaScript module resource.
-3. Create a dedicated `panel` view and add `type: custom:techathome-home-card`.
-4. Configure the card through the visual editor or YAML.
-
-RC.3 is not a HACS release yet; see production gates. Before updating, save the current JavaScript and YAML. To roll back, restore both and the previous cache-buster.
-
-### Optional native integrations
-
-The card integrates Tech@Home Lighting V1.1.3, Covers V1.0.1, and Climate V1.0.1. Enable the available automatic mechanisms with `lighting_auto: true`, `covers_auto: true`, and `climate_auto: true`.
-
-These flags do not mean every view and all navigation are currently generated automatically. The installer still defines the dashboard, subviews, and Navigation Paths. Manual configuration remains backward compatible.
-
-- Lighting: global, indoor/outdoor, area, floor, and multiple-area counters.
-- Covers: global, area, and floor counters; open, movement, and availability indicators; hidden when no covers exist.
-- Climate: system-based discovery, configured names/icons/order, aggregate state, optional active-zone count, and Navigation Path per system; empty systems are hidden without errors.
-
-See [Native integrations](docs/NATIVE_INTEGRATIONS.md) for configuration, precedence, and state semantics.
-
-### Design and navigation
-
-Universal smartphone/tablet layout with native Home Assistant navigation and no custom bottom bar. Lighting uses amber, covers blue, and thermal states dynamic colors. Alarms and unavailable states have explicit indicators. Transparent surfaces and `backdrop-filter` provide the Quiet Luxury glass effect, with responsive behavior and reduced-motion support.
-
-### Documentation
-
-The documents linked in the Portuguese section are bilingual and cover product behavior, design, architecture, deployment, validation, native integrations, roadmap, and history.
+Nenhuma licença de distribuição foi definida neste repositório. All rights remain with the copyright holder until an explicit license is added.

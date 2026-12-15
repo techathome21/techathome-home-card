@@ -1,6 +1,6 @@
-/* Tech@Home Home Card 1.0.0-rc.3 — Production candidate — LAB */
+/* Tech@Home Home Card 1.0.0-rc.4 — Distribution release candidate */
 
-const VERSION = '1.0.0-rc.3';
+const VERSION = '1.0.0-rc.4';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -1853,7 +1853,7 @@ if (!window.customCards.some(
   window.customCards.push({
     type: 'techathome-home-card',
     name: 'Tech@Home Home Card',
-    description: 'Quiet Luxury — LAB ' + VERSION,
+    description: 'Quiet Luxury home overview · ' + VERSION,
     preview: false
   });
 

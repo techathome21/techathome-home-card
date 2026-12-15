@@ -1,5 +1,11 @@
 # Changelog
 
+### 1.0.0-rc.4 — distribution candidate (2026-12-15)
+
+- Functional baseline remains RC.3; runtime changes are limited to version and production-facing description.
+- Added HACS metadata, CI, regression tests and release documentation.
+- Stable release remains blocked by repository visibility, licensing and real HACS/browser validation.
+
 ## Português
 
 ### 1.0.0-rc.3 — LAB (2026-12-15)
