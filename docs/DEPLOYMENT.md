@@ -1,15 +1,57 @@
-# Distribuição e replicação
+# Distribuição e replicação / Deployment and replication
 
-Repositório central privado durante desenvolvimento. GitHub/HACS são o objetivo de distribuição, não uma instalação atualmente disponível. Antes de publicar, definir licença, visibilidade e método de acesso compatível com HACS para os clientes; nunca distribuir tokens pessoais.
+## Português
 
-## Fluxo
-1. Preparar grupos, sensores e vistas do cliente segundo infraestrutura já existente.
-2. Instalar versão validada do cartão pelo método de distribuição definido.
-3. Criar vista panel e adicionar cartão.
-4. Selecionar entidades, acessos, áreas, sistemas e caminhos no editor visual.
-5. Validar estados, comandos e layout nos dispositivos.
-6. Registar versão instalada e procedimento de rollback.
+O repositório é público e licenciado sob MIT para distribuição HACS. A instalação real continua por validar no LAB; nunca distribuir tokens pessoais.
 
-O integrador escolhe livremente as áreas de navegação: divisões, pisos ou destinos híbridos. Não é necessário criar pisos artificiais num apartamento.
+### Instalação LAB
 
-Configuração independente do código, sem IDs de clientes no source. Atualizações devem preservar configuração; testar migrações e regressões no LAB antes de distribuir. Publicar changelog e instruções de instalação/rollback por release. Artefacto JS, hacs.json e workflow de release serão definidos quando existir implementação validada.
+1. Prepare grupos, sensores e vistas do cliente segundo a infraestrutura existente.
+2. Copie `techathome-home-card.js` para `/config/www/techathome/`.
+3. Registe `/local/techathome/techathome-home-card.js?v=0.2.4` como módulo JavaScript.
+4. Crie uma vista `panel` Casa e adicione o cartão.
+5. Crie vistas opcionais de sistemas na barra superior nativa e subvistas para destinos agregados.
+6. Configure entidades, acessos, áreas, integrações e paths no editor visual.
+7. Valide estados, comandos e layout nos dispositivos e registe a versão instalada.
+
+O integrador escolhe livremente DIVISÕES, pisos, garagem, anexo, EXTERIOR ou destinos híbridos. Varandas e terraços podem integrar EXTERIOR. Não é necessário criar pisos artificiais num apartamento.
+
+### Atualização V0.2.4
+
+Guarde o YAML e JavaScript anteriores. Substitua o JavaScript pelo ficheiro V0.2.4 e altere a query do recurso para `?v=0.2.4`. Recarregue o frontend, verifique a consola e confirme editor, contadores, paths, estados e integrações automáticas. A configuração deve permanecer independente do código e sem IDs de clientes no source.
+
+### Rollback
+
+Restaure o JavaScript anterior e o URL de recurso com o cache-buster anterior. Restaure o YAML guardado se a configuração tiver sido alterada. Recarregue o frontend e confirme navegação, estados e comandos. O rollback do Home Card não altera as integrações Tech@Home instaladas.
+
+### Limitações de distribuição
+
+Não existe `hacs.json`, workflow de release nem licença definida para distribuição do Home Card. A instalação e atualização HACS permanecem pendentes. Não publicar uma release stable de V0.2.4.
+
+## English
+
+The repository is public and MIT-licensed for HACS distribution. The integrator reported the real LAB installation, update and rollback as PASS on 2026-12-15; never distribute personal tokens.
+
+### LAB installation
+
+1. Prepare customer groups, sensors, and views using the existing installation infrastructure.
+2. Copy `techathome-home-card.js` to `/config/www/techathome/`.
+3. Register `/local/techathome/techathome-home-card.js?v=0.2.4` as a JavaScript module.
+4. Create a Home `panel` view and add the card.
+5. Create optional system views in the native top bar and subviews for aggregate destinations.
+6. Configure entities, access controls, areas, integrations, and paths in the visual editor.
+7. Validate states, commands, and layout on target devices and record the installed version.
+
+The installer may freely choose ROOMS, floors, garage, annex, OUTDOOR, or hybrid destinations. Balconies and terraces may belong to OUTDOOR. An apartment does not require artificial floors.
+
+### V0.2.4 update
+
+Save the previous YAML and JavaScript. Replace the JavaScript with V0.2.4 and update the resource query to `?v=0.2.4`. Reload the frontend, inspect the console, and confirm the editor, counters, paths, states, and automatic integrations. Configuration must remain independent from code and customer IDs must not enter the source.
+
+### Rollback
+
+Restore the previous JavaScript and resource URL with its former cache-buster. Restore saved YAML if configuration changed. Reload the frontend and verify navigation, states, and commands. Rolling back Home Card does not modify installed Tech@Home integrations.
+
+### Distribution limitations
+
+Home Card includes `hacs.json`, validation workflow and MIT licensing. The integrator reported HACS installation, update, rollback and device validation as PASS on 2026-12-15.

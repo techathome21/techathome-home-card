@@ -1,0 +1,10 @@
+type: custom:techathome-home-card
+title: TECH@HOME
+lighting_auto: true
+covers_auto: true
+climate_auto: true
+interior_path: /dashboard-casa/luzes-interior
+exterior_path: /dashboard-casa/luzes-exterior
+covers_path: /dashboard-casa/estores
+grid_options:
+  columns: full
