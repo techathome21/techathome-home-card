@@ -2,7 +2,9 @@
 
 ![Tech@Home](assets/logo.png)
 
-**Stable release / Release estável:** `1.0.0`
+**Stable release / Release estável:** `1.0.1`
+
+[Acessos: alteração e plano de testes](docs/ACCESS_STATUS_RC.md) · [Notas desta versão](RELEASE_NOTES.md).
 
 Visão geral Quiet Luxury da casa, com descoberta nativa e configuração mínima. The card aggregates weather, outdoor temperature, lighting, covers, climate and alarm information while preserving legacy manual configuration.
 
@@ -12,6 +14,7 @@ Visão geral Quiet Luxury da casa, com descoberta nativa e configuração mínim
 - Meteorologia dinâmica, temperatura exterior e histórico térmico.
 - Resumo de iluminação, estores, climatização e alarme.
 - Indicadores navegáveis com paths opcionais e editor visual.
+- Acessos: estado secundário em português e ícone opcional quando aberto (`icon_open`).
 - Custom element preservado: `techathome-home-card`.
 
 ## Arquitetura / Architecture
@@ -24,7 +27,7 @@ Home Assistant com recursos frontend JavaScript `module`. A fonte RC.3 foi funci
 
 ## Instalação HACS / HACS installation
 
-Adicionar `https://github.com/techathome21/techathome-home-card` como repositório personalizado **Dashboard**, selecionar a pre-release, instalar e recarregar o frontend. Preservar o YAML existente e remover apenas recursos manuais duplicados depois de confirmar o recurso gerido pelo HACS.
+Adicionar `https://github.com/techathome21/techathome-home-card` como repositório personalizado **Dashboard**, selecionar a release estável, instalar e recarregar o frontend. Preservar o YAML existente e remover apenas recursos manuais duplicados depois de confirmar o recurso gerido pelo HACS.
 
 ## Instalação manual / Manual installation
 
@@ -55,7 +58,8 @@ Guardar o JS e YAML atuais. Para rollback, selecionar uma release anterior no HA
 
 ## Limitações conhecidas / Known limitations
 
-- Instalação HACS, rollback, browser e dispositivos reais validados pelo integrador em 2026-12-15.
+- v1.0.0: instalação HACS, rollback e dispositivos reais validados em 2026-12-15.
+- v1.0.1: instalação manual e múltiplos dispositivos validados pelo integrador; teste real HACS prévio dispensado por exceção autorizada (ver notas).
 - Geração automática de dashboards fora do âmbito.
 
 Related: [Room Card](https://github.com/techathome21/techathome-room-card), [Lighting](https://github.com/techathome21/techathome-lighting), [Covers](https://github.com/techathome21/techathome-covers), [Climate](https://github.com/techathome21/techathome-climate).
