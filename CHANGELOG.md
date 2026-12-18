@@ -1,5 +1,10 @@
 # Changelog
 
+### 1.0.1-rc.1 — LAB (2026-12-18)
+
+- Acessos: estado secundário em português e ícone alternativo opcional para abertura, preservando a entidade de comando e confirmação.
+- Testes Node de apresentação, compatibilidade e acionamento com mocks; validação real e promoção pendentes.
+
 ### 1.0.0 — stable (2026-12-15)
 
 - Integrator confirmed real HACS install, update, rollback and device validation.

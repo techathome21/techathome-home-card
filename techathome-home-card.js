@@ -1,8 +1,8 @@
-/* Tech@Home Home Card 1.0.0 — Production release
+/* Tech@Home Home Card 1.0.1-rc.1 — Release candidate
  * SPDX-License-Identifier: MIT
  */
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1-rc.1';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,
@@ -51,9 +51,36 @@ const climateFields = [
 const accessFields = [
   ['name', 'Designação', 'text'],
   ['icon', 'Ícone', 'icon'],
+  ['icon_open', 'Ícone quando aberto (opcional)', 'icon'],
   ['entity', 'Entidade de comando', 'entity'],
   ['state_entity', 'Sensor de estado', 'entity']
 ];
+
+// Access status is independent of the command entity. Only opening sensors
+// (or a classless binary sensor explicitly configured with icon_open) map on/off to open/closed.
+function accessPresentation(access, state) {
+  const baseIcon = access.icon || 'mdi:door';
+  const openIcon = typeof access.icon_open === 'string' && access.icon_open.trim()
+    ? access.icon_open : baseIcon;
+  const domain = String(access.state_entity || '').split('.')[0];
+  const deviceClass = state?.attributes?.device_class;
+  const openingBinary = domain === 'binary_sensor' && (
+    ['door', 'garage_door', 'opening', 'window'].includes(deviceClass) ||
+    (!deviceClass && typeof access.icon_open === 'string' && Boolean(access.icon_open.trim()))
+  );
+  const raw = state?.state;
+  if (!raw || raw === 'unavailable') return { icon: baseIcon, text: 'Indisponível' };
+  if (raw === 'unknown') return { icon: baseIcon, text: 'Desconhecido' };
+  if ((openingBinary && raw === 'on') || raw === 'open') return { icon: openIcon, text: 'Aberto' };
+  if ((openingBinary && raw === 'off') || raw === 'closed') return { icon: baseIcon, text: 'Fechado' };
+  const labels = {
+    opening: 'A abrir', closing: 'A fechar', locked: 'Trancado', unlocked: 'Destrancado',
+    locking: 'A trancar', unlocking: 'A destrancar', jammed: 'Bloqueado',
+    on: domain === 'binary_sensor' ? 'Ativo' : 'Ligado',
+    off: domain === 'binary_sensor' ? 'Inativo' : 'Desligado'
+  };
+  return { icon: baseIcon, text: Object.hasOwn(labels, raw) ? labels[raw] : raw };
+}
 
 function count(s, kind) {
   if (!s || ['unknown', 'unavailable'].includes(s.state)) {
@@ -1185,7 +1212,9 @@ class TechAtHomeHomeCard extends HTMLElement {
 
                   <div class="access">
 
-                    ${access.map((a, i) => `
+                    ${access.map((a, i) => {
+                      const presentation = accessPresentation(a, s(a.state_entity));
+                      return `
                       <button
                         data-key="access${i}"
                         data-access="${i}"
@@ -1197,7 +1226,7 @@ class TechAtHomeHomeCard extends HTMLElement {
                       >
 
                         <span class="circle">
-                          ${icon(a.icon || 'mdi:door')}
+                          ${icon(presentation.icon)}
                         </span>
 
                         ${esc(a.name)}
@@ -1205,14 +1234,14 @@ class TechAtHomeHomeCard extends HTMLElement {
                         ${a.state_entity
                           ? `
                             <div class="muted">
-                              ${esc(v(a.state_entity))}
+                              ${esc(presentation.text)}
                             </div>
                           `
                           : ''
                         }
 
                       </button>
-                    `).join('')}
+                    `; }).join('')}
 
                   </div>
 
@@ -1583,6 +1612,7 @@ class TechAtHomeHomeCardEditor extends HTMLElement {
         input.selector = type === 'icon' ? { icon: {} } : { navigation: {} };
         input.value = value;
         input.label = label;
+        if (key === 'icon_open') input.required = false;
         input.addEventListener('value-changed', e => change(key, e.detail.value ?? ''));
       } else if (type === 'icon' && customElements.get('ha-icon-picker')) {
         input = document.createElement('ha-icon-picker');

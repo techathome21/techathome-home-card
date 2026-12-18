@@ -4,6 +4,8 @@
 
 **Stable release / Release estável:** `1.0.0`
 
+**Candidato LAB nesta branch:** `1.0.1-rc.1` — [Acessos: alteração e plano de testes](docs/ACCESS_STATUS_RC.md). Não instalar em produção antes de homologação.
+
 Visão geral Quiet Luxury da casa, com descoberta nativa e configuração mínima. The card aggregates weather, outdoor temperature, lighting, covers, climate and alarm information while preserving legacy manual configuration.
 
 ## Funcionalidades / Features
