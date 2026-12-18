@@ -1,5 +1,11 @@
 # Changelog
 
+### 1.0.1 — stable (2026-12-18)
+
+- Promoção do RC.1 com alteração exclusiva de versão/metadados no JavaScript.
+- Instalação manual, múltiplos dispositivos e reinícios HA aprovados pelo integrador.
+- Exceção específica autorizada pelo responsável: teste real HACS prévio não executado; CI/HACS automático do RC PASS. Ver RELEASE_NOTES.md.
+
 ### 1.0.1-rc.1 — LAB (2026-12-18)
 
 - Acessos: estado secundário em português e ícone alternativo opcional para abertura, preservando a entidade de comando e confirmação.

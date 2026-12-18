@@ -1,8 +1,8 @@
-/* Tech@Home Home Card 1.0.1-rc.1 — Release candidate
+/* Tech@Home Home Card 1.0.1 — Production release
  * SPDX-License-Identifier: MIT
  */
 
-const VERSION = '1.0.1-rc.1';
+const VERSION = '1.0.1';
 
 const esc = v => String(v ?? '').replace(
   /[&<>"']/g,

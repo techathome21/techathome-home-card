@@ -1,6 +1,6 @@
 # Home Card v1.0.1-rc.1 — Acessos
 
-Candidato LAB; não aprovado para produção. Baseline estável: v1.0.0.
+Registo histórico do candidato LAB RC.1, aceite pelo integrador. Baseline anterior: v1.0.0. Promoção v1.0.1 autorizada, com exceção documentada em [RELEASE_NOTES.md](../RELEASE_NOTES.md).
 
 ## Alteração
 
@@ -27,4 +27,4 @@ Para sensores binários com device_class door, garage_door, opening ou window, o
 - Cancelar o comando; confirmar que não é enviado. Com o ambiente físico desimpedido, confirmar comando autorizado e estado independente, incluindo conta não administradora.
 - Repetir em smartphone/tablet e validar restantes secções, navegação e rollback para v1.0.0.
 
-Testes Node locais: 16/16 PASS e sintaxe PASS. Os testes usam estados/mocks e não acionam equipamento físico. Browser real, HACS, editor nativo, dispositivos e testes físicos estão pendentes.
+Testes Node locais: 16/16 PASS e sintaxe PASS. Os testes usam estados/mocks e não acionam equipamento físico. O integrador confirmou instalação manual, testes em vários dispositivos e após reinícios em 18/12/2026; não alegamos execução individual de todos os cenários. CI/HACS automático do RC PASS; teste real HACS prévio dispensado por exceção específica.
