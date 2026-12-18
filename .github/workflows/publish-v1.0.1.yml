@@ -1,0 +1,55 @@
+name: Publish Home Card v1.0.1
+on:
+  push:
+    branches:
+      - release-publish/v1.0.1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.repository == 'techathome21/techathome-home-card'
+    runs-on: ubuntu-latest
+    env:
+      TARGET: a77be7b56a7ef4d00ea9461c2aaab5c7b464f8ef
+      TAG: v1.0.1
+      EXPECTED_SHA256: 0d38c3f6ffd04b427febb01dd333bf408563880553c0b84f3d7b22af34edb14e
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TARGET }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Verify the exact approved commit and asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$TARGET"
+          echo "$EXPECTED_SHA256  techathome-home-card.js" | sha256sum --check
+          node --check techathome-home-card.js
+          node --test tests/*.test.cjs
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/50280273197" --jq '.head_sha + " " + .conclusion' | grep -Fx "$TARGET success"
+      - name: Create annotated tag and stable release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace it."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+            git tag -a "$TAG" "$TARGET" -m "Tech@Home Home Card v1.0.1"
+            git push origin "refs/tags/$TAG"
+          fi
+          test "$(git cat-file -t "$TAG")" = tag
+          test "$(git rev-parse "$TAG^{}")" = "$TARGET"
+          gh release create "$TAG" techathome-home-card.js --verify-tag --title "Tech@Home Home Card v1.0.1" --notes-file RELEASE_NOTES.md --latest
+          mkdir -p "$RUNNER_TEMP/release-verify"
+          gh release download "$TAG" --pattern techathome-home-card.js --dir "$RUNNER_TEMP/release-verify"
+          cmp techathome-home-card.js "$RUNNER_TEMP/release-verify/techathome-home-card.js"
